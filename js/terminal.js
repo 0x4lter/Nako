@@ -18,13 +18,13 @@ MK.Terminal = (function () {
   const BOOT = [
     { t: RULE, c: 'frame ctr', speed: 0 },
     { t: 'LÂU ĐÀI PHÉP THUẬT · MAGIC CASTLE OS', c: 'title ctr', speed: 14 },
-    { t: 'bản 28.09 · lõi: USAGI', c: 'frame ctr', speed: 8 },
+    { t: 'bản NOEL · lõi: USAGI', c: 'frame ctr', speed: 8 },
     { t: RULE, c: 'frame ctr', speed: 0 },
     { t: '', speed: 0, pause: 140 },
     { t: '> thắp 128 ngọn nến ..............  [ OK ]', c: 'ok', speed: 10 },
     { t: '> nạp bảng màu 16.777.216 sắc ....  [ OK ]', c: 'ok', speed: 10 },
     { t: '> đánh thức pháp sư Usagi .........  [ OK ]', c: 'ok', speed: 10 },
-    { t: '> đối chiếu ngày 28/09 .............  [ OK ]', c: 'ok', speed: 10 },
+    { t: '> thắp đèn đón mùa Noel ............  [ OK ]', c: 'ok', speed: 10 },
     { t: '', speed: 0, pause: 220 },
     { t: '⚠  CỔNG LÂU ĐÀI ĐANG KHÓA.', c: 'warn', speed: 22 },
     { t: '   Chỉ một cái tên duy nhất mở được cánh cổng.', c: 'dim', speed: 13 },
@@ -45,7 +45,7 @@ MK.Terminal = (function () {
     null,
     '♥ gợi ý: hai chữ... chữ đầu là “Trần”.',
     '♥ gợi ý: “Trần” + một chữ bắt đầu bằng “L”.',
-    '♥ gợi ý: người được mời tên là Trần Linh đó... gõ đi ạ!',
+    '♥ gợi ý: công chúa Trần Linh đó... người nhập tên nhé!',
   ];
 
   let root, screen, inputEl, caretEl, echoEl;
@@ -101,7 +101,7 @@ MK.Terminal = (function () {
   function askName() {
     root.classList.add('asking');
     const p = el('div', 'tline prompt-line');
-    p.appendChild(el('span', 'ps1', '❯ NHẬP DANH TÍNH CỦA NGƯƠI:'));
+    p.appendChild(el('span', 'ps1', '❯ XIN NGƯỜI CHO BIẾT DANH TÍNH:'));
     screen.appendChild(p);
     scrollBottom();
     inputEl.disabled = false;
@@ -120,7 +120,7 @@ MK.Terminal = (function () {
 
       if (!raw.trim()) {
         MK.Audio.deny();
-        await typeLine('✖ Ngươi chưa nói gì cả. Gió thổi qua cánh cổng...', 'bad', 12);
+        await typeLine('✖ Thần thiếp chưa nghe rõ. Người nhập lại tên nhé...', 'bad', 12);
         inputEl.focus();
         return;
       }
@@ -146,7 +146,7 @@ MK.Terminal = (function () {
     MK.Audio.accept();
     await wait(200);
     await typeLine('✔ DANH TÍNH ĐƯỢC XÁC NHẬN.', 'good', 18);
-    await typeLine('  ✧ TRẦN LINH ĐÃ TỚI ✧', 'crown', 24);
+    await typeLine('  ✧ CÔNG CHÚA ' + CANON.toLocaleUpperCase('vi') + ' ĐÃ TỚI ✧', 'crown', 24);
     await wait(160);
     await typeLine('> mở khóa cánh cổng .............  [ OK ]', 'ok', 8);
     await typeLine('> triệu hồi phòng phép thuật .....  [ OK ]', 'ok', 8);
@@ -200,6 +200,7 @@ MK.Terminal = (function () {
     inputRow.appendChild(inputEl);
 
     crt.appendChild(bar);
+    crt.appendChild(el('div', 'noel-banner', '✧ MỘT CHÚT PHÉP MÀU MÙA NOEL ✧'));
     crt.appendChild(avatarWrap);
     crt.appendChild(screen);
     crt.appendChild(inputRow);

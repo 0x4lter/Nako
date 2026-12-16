@@ -58,6 +58,7 @@ MK.Room = (function () {
   let stars = [], candles = [], orbs = [], dust = [], bubbles = [];
   let floorY = 0;
   let dirty = true;
+  let noel = null, windowSnow = [];
 
   /* ---------- tiny pixel helpers ---------- */
   function px(g, x, y, w, h, c) { g.fillStyle = c; g.fillRect(x | 0, y | 0, Math.max(1, w | 0), Math.max(1, h | 0)); }
@@ -243,13 +244,20 @@ MK.Room = (function () {
     });
 
     bakeBookshelf(g, Math.round(W * 0.03), Math.round(H * 0.20), Math.round(W * 0.15), Math.round(H * 0.46));
-    bakeTapestry(g, Math.round(W * 0.48), Math.round(H * 0.13), Math.round(W * 0.13), Math.round(H * 0.30));
+    // The Christmas wreath replaces the old rune banner for this edition.
 
     sconceList = [0.20, 0.42, 0.62, 0.92].map(fx => ({ x: Math.round(W * fx), y: Math.round(H * 0.26) }));
     sconceList.forEach(s => bakeSconce(g, s.x, s.y));
 
     // kept clear of the bottom-left corner - the speech bubble lives there
     cauldronRect = bakeCauldron(g, Math.round(W * 0.895), Math.round(H * 0.730));
+    noel = MK.Noel.createRoom(W,H,floorY);
+    MK.Noel.bakeRoom(g,noel);
+    windowSnow = windowRects.map((a,i)=>MK.Noel.createSnow(a.w,a.h,22,0x1225+i));
+    windowRects.forEach(a=>{
+      px(g,a.x-3,a.y+a.h-1,a.w+6,2,MK.Noel.COLORS.snow);
+      px(g,a.x-1,a.y+a.h+1,a.w+2,1,MK.Noel.COLORS.ice);
+    });
 
     // stars visible through the arches
     stars = [];
@@ -368,7 +376,7 @@ MK.Room = (function () {
   function drawVignette(g) {
     const gr = g.createRadialGradient(W / 2, H * 0.5, Math.min(W, H) * 0.28, W / 2, H * 0.5, Math.max(W, H) * 0.72);
     gr.addColorStop(0, 'rgba(0,0,0,0)');
-    gr.addColorStop(1, 'rgba(6,2,14,0.72)');
+    gr.addColorStop(1, 'rgba(6,2,14,0.50)');
     g.fillStyle = gr; g.fillRect(0, 0, W, H);
   }
 
@@ -387,6 +395,7 @@ MK.Room = (function () {
     // floorY in css pixels - the director uses it to plant the kitty
     get groundY() { return floorY * S + (H - floorY) * S * 0.62; },
     get scale() { return S; },
+    get sceneInfo() { return noel?{theme:'noel',tree:1,wreath:1,gifts:noel.gifts,stockings:noel.stockings,lights:noel.bulbs.length,snowflakes:windowSnow.reduce((n,list)=>n+list.length,0)}:null; },
 
     draw(ctx, t, opts) {
       opts = opts || {};
@@ -395,6 +404,14 @@ MK.Room = (function () {
       g.clearRect(0, 0, W, H);
       g.drawImage(base, 0, 0);
       drawStars(g, t);
+      // Snow remains outdoors, clipped to each arched window; never over the portrait.
+      windowRects.forEach((a,i)=>{
+        g.save();g.beginPath();
+        g.moveTo(a.x,a.y+a.r);g.lineTo(a.x,a.y+a.h);g.lineTo(a.x+a.w,a.y+a.h);g.lineTo(a.x+a.w,a.y+a.r);
+        g.arc(a.x+a.r,a.y+a.r,a.r,0,Math.PI,true);g.closePath();g.clip();g.translate(a.x,a.y);
+        MK.Noel.drawSnow(g,t,windowSnow[i],a.w,a.h,opts.reducedMotion);g.restore();
+      });
+      MK.Noel.drawLights(g,t,noel,opts.reducedMotion);
       candles.forEach(c => drawFlame(g, c.x, c.y, t, c.phase));
       drawCauldron(g, t);
       drawOrbs(g, t);

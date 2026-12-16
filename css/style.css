@@ -51,7 +51,9 @@ html, body {
   justify-content: center;
   padding: 16px;
   background:
-    radial-gradient(ellipse at 50% 45%, #2a1046 0%, #12061f 55%, #06020c 100%);
+    radial-gradient(ellipse at 15% 12%, #64304455, transparent 40%),
+    radial-gradient(ellipse at 85% 85%, #a7763540, transparent 45%),
+    radial-gradient(ellipse at 50% 45%, #183a30 0%, #081c19 55%, #040d10 100%);
   transition: opacity .7s ease, filter .7s ease, transform .7s ease;
 }
 #terminal.gone { opacity: 0; transform: scale(1.14); filter: blur(10px); pointer-events: none; }
@@ -77,14 +79,14 @@ html, body {
   height: min(560px, 100%);
   display: flex;
   flex-direction: column;
-  background: linear-gradient(180deg, #180a2b 0%, #0d0518 100%);
-  border: 3px solid var(--violet-d);
+  background: linear-gradient(180deg, #102a26 0%, #0b141c 100%);
+  border: 3px solid #577c60;
   border-radius: 6px;
   box-shadow:
-    0 0 0 3px #2a1046,
-    0 0 0 6px #4a1f77,
+    0 0 0 3px #14291f,
+    0 0 0 6px #8e7750,
     0 24px 70px rgba(0,0,0,.75),
-    inset 0 0 90px rgba(120,50,190,.28);
+    inset 0 0 90px rgba(63,114,80,.20);
   overflow: hidden;
   transition: box-shadow .5s ease;
 }
@@ -98,14 +100,26 @@ html, body {
   flex: 0 0 auto;
   display: flex; align-items: center; gap: 7px;
   padding: 7px 12px;
-  background: linear-gradient(180deg, #35165a, #230f3c);
-  border-bottom: 2px solid #4a1f77;
+  background: linear-gradient(180deg, #254637, #183128);
+  border-bottom: 2px solid #66805a;
   font-size: 12px; letter-spacing: .5px;
   color: #d6bcff;
 }
 .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
 .d1 { background: var(--red); }  .d2 { background: var(--gold); }  .d3 { background: var(--green); }
 .tbar-title { margin-left: 8px; opacity: .8; }
+.noel-banner {
+  flex: 0 0 auto;
+  padding: 8px 12px;
+  background: linear-gradient(90deg, #592b3a99, #243c3199, #592b3a99);
+  border-bottom: 1px solid #d8b77545;
+  color: #f5dba7;
+  font-size: 12px;
+  letter-spacing: 1.4px;
+  line-height: 1.5;
+  text-align: center;
+}
+@media (max-width: 480px) { .noel-banner { font-size: 11px; letter-spacing: .6px; } }
 
 .tscreen {
   flex: 1 1 auto;
@@ -354,7 +368,7 @@ body:not(.finale):not(.ended) #btn-zoom { display: none; }
    small screens
    ============================================================ */
 @media (max-width: 880px) {
-  #dialogue { left: 14px !important; right: 14px; bottom: 14px; width: auto; }
+  #dialogue { left: 14px !important; right: 14px !important; bottom: 14px; width: calc(100vw - 28px); }
   .dlg-text { min-height: 4.2em; }
   #controls { right: 10px; top: 10px; gap: 6px; }
   .ctl { font-size: 11.5px; padding: 6px 9px; }

@@ -1,14 +1,16 @@
-# ✧ Lâu Đài Phép Thuật — Trần Linh · 28/09
+# ✧ Lâu Đài Phép Thuật — mùa Noel của công chúa Trần Linh
 
 Bản hiện tại chỉ giữ **stage 1 nguyên bản**: console phép thuật → Usagi xuất hiện → triệu hồi ảnh → ảnh tan thành chữ → xoáy phép thuật → ghép chân dung → encore, bó hoa → pháo hoa `THE END` → credit.
 
-- Người nhận: **Trần Linh**
-- Ngày: **28/09**
+- Người nhận: **Công chúa Trần Linh**
+- Dịp tặng quà: **Noel sắp tới**, không dùng ngày sinh làm lý do biểu diễn.
 - Linh vật dẫn chuyện: **Usagi Pháp Sư**
 - Ảnh nguồn: `assets/portrait.jpg` (ảnh `IMG_1214.jpg` người dùng vừa cung cấp)
 - Sprite: `assets/usagi-src.png`, bản pixel chạy thật `assets/usagi-128.png`
 - Chibi mới theo đúng ảnh Trần Linh: tóc đen dài, băng đô xanh, áo len xanh, quần và túi màu kem; đủ tư thế đứng, chớp mắt, đi lại và ôm hoa.
 - Chương sinh nhật/cung hoàng đạo và form điều ước đã được gỡ khỏi bản này.
+- Lời thoại dùng **thần thiếp – người**; cổng chào **CÔNG CHÚA TRẦN LINH ĐÃ TỚI**.
+- Phòng có cây thông, vòng nguyệt quế, quà, tất Noel và dây đèn ấm. Tuyết rơi ngoài cửa sổ và trên mái lâu đài ở cảnh cuối; tôn trọng giảm chuyển động.
 
 **Trang online:** https://0x4lter.github.io/tranlynhh/
 
@@ -73,6 +75,7 @@ npm run test:shots
 index.html              trang stage 1
 css/style.css           giao diện console, sân khấu, credit
 js/main.js              kịch bản và điều phối show
+js/noel.js              trang trí pixel-art Noel + đèn và tuyết
 js/terminal.js          cổng danh tính Trần Linh
 js/assets.data.js       ảnh Trần Linh + Usagi + chibi được nhúng
 js/kitty.js             100 frame animation cho sprite Usagi

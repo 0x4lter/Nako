@@ -12,7 +12,7 @@ MK.Sky = (function () {
 
   let W = 0, H = 0, S = 1;
   let base = null, live = null, lctx = null;
-  let stars = [];
+  let stars = [], snow = [];
   const shells = [];
   const sparks = [];
   let textPending = [];
@@ -70,6 +70,7 @@ MK.Sky = (function () {
       g.lineTo(cx, top - 3 - wdt * 0.9);
       g.lineTo(cx + wdt / 2 + 2, top - 3);
       g.closePath(); g.fill();
+      px(g,cx-wdt/2-1,top-4,wdt+2,1,MK.Noel.COLORS.snow);
       // a few lit windows
       for (let i = 0; i < 3; i++) {
         const wy = top + 8 + i * 11;
@@ -95,6 +96,8 @@ MK.Sky = (function () {
       px(g, tx - 1, near - 11, 4, 4, '#ffb347');
       px(g, tx, near - 12, 2, 3, '#fff0b0');
     }
+    MK.Noel.bakeRoof(g,W,H);
+    snow = MK.Noel.createSnow(W,H,65,0x2512);
 
     stars = [];
     for (let i = 0; i < 150; i++) {
@@ -283,7 +286,9 @@ MK.Sky = (function () {
 
     get busy() { return shells.length + sparks.length + textPending.length; },
 
-    draw(ctx, t, alpha) {
+    get sceneInfo() { return {theme:'noel',snowflakes:snow.length}; },
+
+    draw(ctx, t, alpha, opts={}) {
       if (alpha <= 0.005) return;
       const g = lctx;
       g.clearRect(0, 0, W, H);
@@ -294,6 +299,8 @@ MK.Sky = (function () {
         px(g, s.x, s.y, s.s, s.s, '#fff6d8');
       }
       g.globalAlpha = 1;
+
+      MK.Noel.drawSnow(g,t,snow,W,H,opts.reducedMotion);
 
       for (const s of shells) {
         px(g, s.x, s.y, 2, 3, '#fff2c0');

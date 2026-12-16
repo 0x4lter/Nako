@@ -25,10 +25,13 @@ test('stage-one Trần Linh edition', async t => {
     assert.match(main, /writeText\('THE END'/);
     assert.match(main, /rollCredits\(id\)/);
   });
-  await t.test('renames the guest, mascot and date throughout public runtime', () => {
+  await t.test('uses the princess title, Noel occasion and royal voice throughout the show', () => {
     const publicRuntime = ['index.html','js/main.js','js/terminal.js','js/mosaic.js','js/assets.data.js'].map(text).join('\n');
     assert.match(publicRuntime, /Trần Linh/);
-    assert.match(publicRuntime, /28\/09/);
+    assert.match(publicRuntime, /Nhân dịp Noel sắp tới/);
+    assert.match(publicRuntime, /thần thiếp muốn biểu diễn cho người/);
+    assert.match(text('js/terminal.js'), /CÔNG CHÚA ' \+ CANON\.toLocaleUpperCase/);
+    assert.doesNotMatch(['index.html','js/main.js','js/terminal.js'].map(text).join('\n'), /28\/09|28\.09|Nhân ngày|Mình là|mình dùng/);
     assert.match(publicRuntime, /Usagi/);
     assert.doesNotMatch(publicRuntime, /Minh Thư|MIU PHÁP|Miu Pháp|HELLO KITTY|Hello Kitty/);
   });
@@ -76,5 +79,38 @@ test('stage-one Trần Linh edition', async t => {
     assert.deepEqual(JSON.parse(JSON.stringify(context.MK.CHIBI_FRAMES)), JSON.parse(text('assets/chibi-frames.json')));
     assert.doesNotMatch(text('js/chibi.js'), /patchBouquet|idle3|idle4/);
     assert.match(text('js/chibi.js'), /frames: \['walk0','walk1'\]/);
+  });
+  await t.test('Christmas decorations fit narrow and wide native canvases', () => {
+    const context = {}; context.window = context;
+    vm.runInNewContext(text('js/util.js'), context);
+    vm.runInNewContext(text('js/noel.js'), context);
+    const noel = context.MK.Noel;
+    for(const [w,h] of [[80,211],[98,211],[288,180],[384,216]]) {
+      const plan=noel.createRoom(w,h,Math.round(h*.66));
+      assert.equal(plan.gifts,3); assert.equal(plan.stockings,2);
+      assert.ok(plan.bulbs.length>=9&&plan.bulbs.length<60);
+      assert.ok(plan.tree.x-plan.tree.h*.28>=0&&plan.tree.x+plan.tree.h*.28<w);
+      assert.ok(plan.tree.y<h&&plan.tree.y-plan.tree.h>0);
+      const calls=[];
+      const g={fillRect(...args){assert.ok(args.every(Number.isFinite));calls.push(args);},createRadialGradient(){return {addColorStop(){}};}};
+      noel.bakeRoom(g,plan); assert.ok(calls.length>200);
+    }
+    const html=text('index.html');
+    assert.ok(html.indexOf('js/noel.js')<html.indexOf('js/room.js'),'decoration module loads before the room');
+    assert.match(text('js/room.js'), /MK.Noel.bakeRoom/);
+    assert.match(text('js/sky.js'), /MK.Noel.bakeRoof/);
+  });
+  await t.test('Noel snow is bounded, time-based and static in reduced motion', () => {
+    const context={};context.window=context;
+    vm.runInNewContext(text('js/util.js'),context);vm.runInNewContext(text('js/noel.js'),context);
+    const noel=context.MK.Noel, snow=noel.createSnow(300,190,65);
+    assert.equal(snow.length,65);assert.equal(noel.createSnow(300,190,999).length,160);
+    for(const time of [0,1,120,99999])for(const f of snow) {
+      const p=noel.sampleSnow(f,time,300,190);
+      assert.ok(p.x>=0&&p.x<300&&p.y>=0&&p.y<190);
+    }
+    const render=t=>{const result=[],g={fillRect(...args){result.push([...args,this.globalAlpha]);}};noel.drawSnow(g,t,snow,300,190,true);return result;};
+    assert.deepEqual(render(0),render(120),'reduced-motion snow stays in place');
+    for(const fps of [30,60,120])assert.deepEqual(noel.sampleSnow(snow[0],fps/fps,300,190),noel.sampleSnow(snow[0],1,300,190));
   });
 });

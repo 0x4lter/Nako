@@ -240,7 +240,7 @@ window.MK = window.MK || {};
       g.translate(-cam.x, -cam.y);
     }
 
-    MK.Room.draw(g, t, { dim: state.dim, flash: state.flash * 0.55 });
+    MK.Room.draw(g, t, { dim: state.dim, flash: state.flash * 0.55, reducedMotion: state.reduced });
     MK.FX.drawUnder(g);
 
     // soft pool of darkness behind whatever the letters currently spell,
@@ -279,7 +279,7 @@ window.MK = window.MK || {};
     MK.FX.drawOver(g);
     g.restore();
 
-    MK.Sky.draw(g, t, state.skyFade);
+    MK.Sky.draw(g, t, state.skyFade, { reducedMotion: state.reduced });
 
     if (state.flash > 0.01) {
       g.fillStyle = 'rgba(255,240,255,' + U.clamp(state.flash, 0, 0.85) + ')';
@@ -420,12 +420,12 @@ window.MK = window.MK || {};
 
     // --- greeting -------------------------------------------------
     await speak(id,
-      'Chào mừng Trần Linh đã đặt chân đến lâu đài phép thuật! '
-      + 'Mình là Usagi, pháp sư canh giữ nơi này. Nhân ngày 28/09, mình đã chuẩn bị một màn ảo thuật nhỏ, '
-      + 'mong Linh dành cho mình vài phút nhé.',
+      'Chào mừng công chúa Trần Linh đã tới lâu đài phép thuật! '
+      + 'Nhân dịp Noel sắp tới, thần thiếp muốn biểu diễn cho người một màn ảo thuật nhỏ. '
+      + 'Mong người dành cho thần thiếp vài phút nhé.',
       { hold: 1100 });
 
-    await speak(id, 'Sau đây Usagi xin bắt đầu trình diễn!', { hold: 700, shout: true });
+    await speak(id, 'Thần thiếp xin phép bắt đầu trình diễn!', { hold: 700, shout: true });
 
     // --- summon the photograph ------------------------------------
     K.setClip('raise');
@@ -477,7 +477,7 @@ window.MK = window.MK || {};
     // --- oops -----------------------------------------------------
     K.setClip('oops');
     await MK.Dialogue.line(
-      'Ây da da, mình dùng sai phép thuật rồi… Linh bỏ qua cho Usagi nhé!',
+      'Ây da da, thần thiếp dùng sai phép thuật rồi… Mong công chúa thứ lỗi!',
       { name: '✧ USAGI PHÁP SƯ ✧', hold: 1100 }
     );
     guard(id);
@@ -545,7 +545,7 @@ window.MK = window.MK || {};
     showFinale();
     await step(id, 900);
     await speak(id,
-      'Linh nhìn kỹ nhé… bức chân dung này được vẽ nên từ chính tên của em — '
+      'Bẩm công chúa… bức chân dung này được vẽ nên từ chính tên của người — '
       + 'từng con chữ một, đủ cả bảng màu của trần gian!',
       { hold: 1500 });
     K.setClip('bow', () => K.setClip('idle'));
@@ -586,7 +586,7 @@ window.MK = window.MK || {};
     state.chibiScale = L.chibiScale;
     state.chibiHome = { x: L.chibiHome.x, y: L.chibiHome.y };
 
-    await speak(id, 'Công chúa nghĩ đây là hết ư? Thì xem tiếp nè!',
+    await speak(id, 'Công chúa nghĩ đây là hết ư? Thần thiếp còn một điều bất ngờ nữa dành cho người!',
       { hold: 850, shout: true });
     MK.Dialogue.hide();
     document.getElementById('finale').classList.remove('show');
@@ -667,8 +667,8 @@ window.MK = window.MK || {};
     MK.Dialogue.place('right');  // she stands stage left
     await speak(id,
       // the bouquet itself is tulip + rose + lily; that is drawn, not said
-      'Đây mới là kết thúc. Mong Linh thích màn trình diễn nhỏ này — '
-      + 'tặng em đóa hoa này, dành riêng cho ngày 28/09 ♥',
+      'Thần thiếp xin tặng người đóa hoa này. '
+      + 'Chúc công chúa một mùa Noel thật ấm áp, bình an và nhiều niềm vui ♥',
       { name: '✧ CÔ GÁI TRONG TRANH ✧', hold: 1900 });
     MK.Dialogue.hide();
 
