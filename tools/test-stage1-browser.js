@@ -2,10 +2,11 @@
 'use strict';
 const {spawn} = require('node:child_process');
 const fs = require('node:fs/promises');
+const os = require('node:os');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 const {createServer} = require('./serve');
-const ROOT = path.resolve(__dirname, '..'), TEST = path.join(ROOT, '.test-data');
+const ROOT = path.resolve(__dirname, '..'), TEST = path.join(os.tmpdir(), 'tranlynhh-browser-tests');
 const EDGE = process.env.EDGE_PATH || 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 (async()=>{
@@ -72,8 +73,9 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
           seen.add(key);
           if(['fall','assemble','conjure','hold','walk','credits','after'].includes(key)) await shot('tranlynhh-'+key);
         }
-        if(s.gait&&s.gait.blend>.5&&walkFrames.length<8&&Date.now()-(walkFrames.at(-1)?.at||0)>240) {
-          walkFrames.push({at:Date.now(),phase:s.gait.phase});await shot('chibi-walk-live-'+walkFrames.length);
+        if(s.walk&&s.walk.blend>.5&&walkFrames.length<8&&Date.now()-(walkFrames.at(-1)?.at||0)>200) {
+          assert.equal(s.walk.style,'drawn-whole-sprite-cycle');
+          walkFrames.push({at:Date.now(),phase:s.walk.phase});await shot('chibi-walk-live-'+walkFrames.length);
         }
         if(s.santa) {
           if(s.santa.visible&&s.santa.progress>.29&&!santaSeen.has('entered')) {santaSeen.add('entered');await shot('santa-live-entered');}
@@ -93,7 +95,7 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
       assert.equal(await evalJS(`MK.Audio.santaInfo.plays`),voiceStart+1,'exactly one real voice in the full show');
       const creditMatches=await evalJS(`document.getElementById('cr-face-thu').src===MK.Chibi.sprite.toDataURL('image/png')`);
       assert.equal(creditMatches,true,'credit image comes from the new chibi too');
-      console.log('PASS full story: letter morph → matching chibi → bouquet → rigged walk → Santa + one ho-ho-ho → trailing THE END → credits.');
+      console.log('PASS full story: letter morph → matching chibi → bouquet → eight complete walk poses → Santa + one ho-ho-ho → trailing THE END → credits.');
       assert.equal(await evalJS(`MK.Sky.sceneInfo.snowflakes`),65);
     }
     await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});

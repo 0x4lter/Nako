@@ -688,18 +688,21 @@ window.MK = window.MK || {};
     const kFrom = K.x, cFrom = state.chibi.x;
     const kTo = winX + L.kittyScale * 30;
     const cTo = winX - state.chibiScale * 42;
+    state.chibi.setClip('turn'); // settle into the matching right-facing pose first
+    await step(id, 140);
     K.setClip('walk');
     state.chibi.setClip('walk');
-    const walkMs = U.clamp(Math.abs(cTo - cFrom) / state.chibiScale / 70 * 1000, 2600, 5000);
-    await tween(id, walkMs, p => {
-      const e = MK.Gait.travel(p);
+    // Complete pose frames, with a pace appropriate to the distance on screen.
+    const walkSeconds = MK.WalkMotion.duration(Math.abs(cTo - cFrom) / state.chibiScale);
+    await tween(id, walkSeconds * 1000, p => {
+      const e = MK.WalkMotion.travel(p);
       K.x = U.lerp(kFrom, kTo, e);
       const x = U.lerp(cFrom, cTo, e);
-      state.chibi.moveTo(x, Math.abs(cTo - x));
+      state.chibi.moveTo(x, Math.abs(cTo - x), p * walkSeconds);
     });
     guard(id);
     K.setClip('idle');
-    state.chibi.setClip('hold');
+    state.chibi.setClip('window'); // both feet down; do not turn/ghost back to a different face
     await step(id, 500);
 
     /* --- push in on the window, then the sky owns the screen --- */
@@ -1275,7 +1278,7 @@ window.MK = window.MK || {};
     after: !!document.getElementById('aftercredit').classList.contains('in'),
     chibi: state.chibi ? +state.chibi.alpha.toFixed(2) : null,
     chibiClip: state.chibi ? state.chibi.clipName : null,
-    gait: state.chibi && state.chibi.clipName === 'walk' ? state.chibi.gaitInfo() : null,
+    walk: state.chibi && state.chibi.clipName === 'walk' ? state.chibi.walkInfo() : null,
     santa: MK.Sky.sceneInfo.santa,
     santaAudio: MK.Audio.santaInfo,
     sky: +state.skyFade.toFixed(2),

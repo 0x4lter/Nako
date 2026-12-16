@@ -79,8 +79,8 @@ test('stage-one Trần Linh edition', async t => {
     assert.deepEqual(Buffer.from(context.MK.ASSETS.chibi.split(',')[1], 'base64'), fs.readFileSync(path.join(ROOT, 'assets/chibi-frames.png')));
     assert.deepEqual(JSON.parse(JSON.stringify(context.MK.CHIBI_FRAMES)), JSON.parse(text('assets/chibi-frames.json')));
     assert.doesNotMatch(text('js/chibi.js'), /patchBouquet|idle3|idle4/);
-    assert.match(text('js/chibi.js'), /frames: \['bouquet'\].*rig: true/);
-    assert.doesNotMatch(text('js/chibi.js'), /frames: \['walk0','walk1'\]/);
+    assert.match(text('js/chibi.js'), /frames: MK\.CHIBI_WALK_FRAMES\.frameOrder.*wholeSprite: true/);
+    assert.doesNotMatch(text('js/chibi.js'), /drawRig|function segment|ctx\.rotate|walkCtx|frames: \['walk0','walk1'\]/);
   });
   await t.test('Christmas decorations fit narrow and wide native canvases', () => {
     const context = {}; context.window = context;
@@ -119,51 +119,77 @@ test('stage-one Trần Linh edition', async t => {
 
 function motionContext() {
   const context = {}; context.window = context;
-  for (const file of ['js/util.js','js/gait.js','js/santa.js']) vm.runInNewContext(text(file),context);
+  for (const file of ['js/util.js','js/walk-motion.js','js/santa.js']) vm.runInNewContext(text(file),context);
   return context;
 }
-test('continuous distance-driven walking', async t => {
-  const c = motionContext(), gait = c.MK.Gait;
-  await t.test('leg lengths, heel strikes and swing clearance are anatomically stable', () => {
-    for(let i=0;i<480;i++) {
-      const p=gait.sample(i/10);
-      assert.ok(p.bob>=0&&p.bob<=2.4);
-      for(const leg of p.legs) {
-        assert.ok(Math.abs(Math.hypot(leg.knee.x-leg.hip.x,leg.knee.y-leg.hip.y)-gait.THIGH)<1e-6);
-        assert.ok(Math.abs(Math.hypot(leg.knee.x-leg.ankle.x,leg.knee.y-leg.ankle.y)-gait.SHIN)<1e-6);
-        assert.ok(leg.lift>=0&&leg.lift<=9);
-        if(leg.planted)assert.ok(Math.abs(leg.ankle.y+p.bob-205)<1e-8);
+test('complete drawn walking frames, not a cut-limb rig or one gliding picture', async t => {
+  const c = motionContext(), motion = c.MK.WalkMotion;
+  await t.test('eight distinct full-body blue-outfit drawings share scale, head anchor and foot baseline', () => {
+    const m=JSON.parse(text('assets/chibi-walk-frames.json')),s=decode(fs.readFileSync(path.join(ROOT,'assets/chibi-walk-frames.png'))),hashes=new Set();
+    assert.equal(m.character,'Trần Linh');assert.equal(m.type,'whole-sprite-walk-cycle');assert.equal(m.frameOrder.length,8);
+    assert.equal(m.width,s.width);assert.equal(m.height,s.height);
+    for(const [i,name] of m.frameOrder.entries()) {
+      const f=m.frames[name];assert.equal(name,'walk'+i);assert.equal(f.w,144);assert.equal(f.h,218);
+      let bottom=0,visible=0,blue=0,hash=0;
+      for(let y=0;y<f.h;y++)for(let x=0;x<f.w;x++) {
+        const p=((f.y+y)*s.width+f.x+x)*4,[r,g,b,a]=s.data.subarray(p,p+4);
+        if(!a)continue;
+        assert.equal(a,255);assert.ok(x>0&&x<f.w-1&&y>0&&y<f.h-1);
+        bottom=Math.max(bottom,y);visible++;hash=(Math.imul(hash,31)+r+g*3+b*7+x*11+y*13)|0;
+        if(b>r*1.08&&g>50)blue++;
       }
+      assert.ok(visible>5000);assert.ok(blue>250);assert.equal(bottom+1,m.footBaseline);
+      assert.ok(Math.abs(m.alignment[i].packedHeadX-72)<.5,'no whole-body recentering on swinging feet');hashes.add(hash);
     }
-    for(const d of [2,8,15,22]) {
-      const a=gait.sample(d).legs[0],b=gait.sample(d+.05).legs[0];
-      assert.ok(Math.abs((d+a.ankle.x)-(d+.05+b.ankle.x))<1e-8,'planted foot stays at the same world X');
-    }
+    assert.equal(hashes.size,8,'eight genuine different drawings, not eight copies of a standing pose');
+    const ctx={};ctx.window=ctx;vm.runInNewContext(text('js/assets.data.js'),ctx);
+    assert.deepEqual(Buffer.from(ctx.MK.ASSETS.chibiWalk.split(',')[1],'base64'),fs.readFileSync(path.join(ROOT,'assets/chibi-walk-frames.png')));
+    assert.deepEqual(JSON.parse(JSON.stringify(ctx.MK.CHIBI_WALK_FRAMES)),m);
+    for(let i=0;i<8;i++)assert.equal(motion.sample(i*10).frame,i);
+    for(let i=0;i<1000;i++){const p=motion.sample(i/2);assert.ok(p.bob>=-1&&p.bob<=0);assert.equal(p.style,'drawn-whole-sprite-cycle');assert.equal(p.legs,undefined);}
+    assert.equal(motion.sample(2,0).bob,0,'start and stop settle without deforming the pose');
+    const html=text('index.html');assert.doesNotMatch(html,/js\/gait\.js/);
+    assert.ok(html.indexOf('js/walk-motion.js')<html.indexOf('js/chibi.js'));
   });
-  await t.test('smooth, monotonic root motion and identical pose at 30/60/120 FPS', () => {
+  await t.test('soft start/stop, speed-matched poses and frame-rate independent progression', () => {
     let previous=-1;
-    for(let i=0;i<=1000;i++){const p=gait.travel(i/1000);assert.ok(p>=previous&&p<=1);previous=p;}
-    assert.equal(gait.travel(0),0);assert.equal(gait.travel(1),1);
-    assert.ok(gait.travel(.0001)<1e-6,'starts without a velocity jump');
-    const pose=distance=>JSON.stringify(gait.sample(distance));
+    for(let i=0;i<=1000;i++){const p=motion.travel(i/1000);assert.ok(p>=previous&&p<=1);previous=p;}
+    assert.equal(motion.travel(0),0);assert.equal(motion.travel(1),1);
     for(const fps of [30,60,120]) {
-      let distance=0,previous=0;
-      for(let i=0;i<=fps*4;i++) {const x=gait.travel(i/(fps*4))*240;distance+=x-previous;previous=x;}
-      assert.equal(pose(distance),pose(240));
+      let distance=0,prev=0;
+      for(let i=0;i<=fps*3;i++){const next=motion.travel(i/(fps*3))*290;distance+=next-prev;prev=next;}
+      assert.equal(JSON.stringify(motion.sample(distance)),JSON.stringify(motion.sample(290)));
     }
-    assert.equal(gait.sample(0,0).bob,0);
-    for(const leg of gait.sample(100,0).legs)assert.equal(leg.ankle.y,205,'start/stop returns to the standing baseline');
+    for(let i=0;i<8;i++) {
+      const boundary=(i+1)*10;
+      assert.ok(Math.abs(motion.sample(boundary-1e-6).bob-motion.sample(boundary+1e-6).bob)<.001,'bob has no jump at frame boundaries');
+    }
   });
-  await t.test('actor stops cycling when its position stops; flowers never disappear', async () => {
+  await t.test('draws exactly one complete pose, including turns/stops, without ghosting', async () => {
     vm.runInNewContext(text('js/assets.data.js'),c);
-    c.MK.U.loadImage=async()=>({width:c.MK.CHIBI_FRAMES.width,height:c.MK.CHIBI_FRAMES.height});
+    c.MK.U.loadImage=async src=>{const m=src===c.MK.ASSETS.chibiWalk?c.MK.CHIBI_WALK_FRAMES:c.MK.CHIBI_FRAMES;return {width:m.width,height:m.height};};
     c.MK.U.makeCanvas=()=>({getContext:()=>({drawImage(){}})});
     vm.runInNewContext(text('js/chibi.js'),c);await c.MK.Chibi.build();
-    const actor=new c.MK.Chibi.Actor();actor.setClip('walk');actor.moveTo(80,80);
-    const pose=JSON.stringify(actor.gaitInfo());
+    const actor=new c.MK.Chibi.Actor();actor.setClip('walk');actor.moveTo(80,80,1);
+    const pose=JSON.stringify(actor.walkInfo());
     for(let i=0;i<240;i++)actor.update(1/60);
-    assert.equal(JSON.stringify(actor.gaitInfo()),pose,'no stationary treadmill walk');
-    assert.equal(actor.frame,0,'no head-changing pose flips');
+    assert.equal(JSON.stringify(actor.walkInfo()),pose,'pausing does not continue the movement');
+    actor.alpha=1;
+    for(let i=0;i<120;i++) {
+      const calls=[],g={save(){},restore(){},drawImage(...args){calls.push(args);}};
+      actor.moveTo(i*3,1000,i/30);actor.draw(g);
+      assert.equal(calls.length,1,'one complete pose only: no superimposed faces or ghosting');
+      for(const args of calls) {
+        const f=c.MK.CHIBI_WALK_FRAMES.frames[actor.walkBlend<.15?'rest':'walk'+actor.frame];
+        assert.deepEqual(args.slice(1,5),[f.x,f.y,f.w,f.h]);
+        assert.equal(args[7],f.w*actor.scale);assert.equal(args[8],f.h*actor.scale);
+      }
+    }
+    for(const clip of ['turn','window']) {
+      actor.setClip(clip);const calls=[],g={save(){},restore(){},drawImage(...args){calls.push(args);}};actor.draw(g);
+      const f=c.MK.CHIBI_WALK_FRAMES.frames.rest;
+      assert.equal(calls.length,1);assert.deepEqual(calls[0].slice(1,5),[f.x,f.y,f.w,f.h]);
+    }
   });
 });
 

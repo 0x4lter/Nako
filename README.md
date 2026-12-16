@@ -11,7 +11,7 @@ Bản hiện tại chỉ giữ **stage 1**: console phép thuật → Usagi xu�
 - Chương sinh nhật/cung hoàng đạo và form điều ước đã được gỡ khỏi bản này.
 - Lời thoại dùng **thần thiếp – người**; cổng chào **CÔNG CHÚA TRẦN LINH ĐÃ TỚI**.
 - Phòng có cây thông, vòng nguyệt quế, quà, tất Noel và dây đèn ấm. Tuyết rơi ngoài cửa sổ và trên mái lâu đài ở cảnh cuối; tôn trọng giảm chuyển động.
-- Chibi đi bằng rig hai khớp chân liên tục, bám quãng đường di chuyển thay vì đổi hai ảnh khác góc. Khuôn mặt, tóc và bó hoa giữ nguyên; chân chống trụ không trượt theo sàn.
+- Chibi dùng **8 frame đi bộ nguyên người mới**, theo cách dựng nguyên sprite của bản Minh Thư gốc (`e37a39e`). Có các tư thế chạm gót, trụ chân và bước qua thật; không cắt, gắn, bẻ hay kéo giãn chân bằng code, cũng không chỉ kéo một ảnh đứng qua màn hình.
 - Cảnh cuối có ông già Noel ngồi xe trượt tuyết, quà và hai tuần lộc chuyển động. `THE END` hiện từ trái sang phải **sau đuôi xe**, không hiện trước; credit đợi ông già Noel bay hết rồi mới chạy.
 - Tiếng **“ho ho ho”** được nhúng sẵn, phát một lần khi ông già Noel vào khung hình; nút tắt tiếng áp dụng ngay cả khi đang phát. Chạy lại show sẽ dừng tiếng cũ.
 
@@ -58,10 +58,30 @@ Lệnh đầu đóng gói 3 tư thế đứng/chớp mắt, 2 tư thế đi tham
 khung và mốc chân nên không đổi tỉ lệ khi chuyển động. Sprite tĩnh dùng để ghép chữ
 và ảnh trong credit cũng lấy từ bộ mới. Prompt gốc: `assets/chibi-generation.json`.
 
-Hai ảnh bước đi vẫn được giữ trong nguồn, nhưng runtime **không đổi qua lại** hai ảnh
-này nữa. `js/gait.js` tính chu kỳ chân theo quãng đường; `js/chibi.js` vẽ đùi, cẳng
-chân và bàn chân có khớp từ chính texture quần kem của tư thế ôm hoa. Đầu/thân trên
-không đổi góc hay kích thước và hoa không biến mất khi di chuyển.
+Hai ảnh bước đi cũ vẫn được giữ trong nguồn, nhưng runtime **không đổi qua lại**
+hai ảnh khác góc này nữa. Rig chân thử nghiệm đã được bỏ hẳn sau phản hồi về dáng
+đi. Đối chiếu video với bản `e37a39e` cho thấy cần thay đổi **cả tư thế được vẽ**,
+không chỉ nhún một ảnh đứng hay bẻ riêng các mảnh quần.
+
+`assets/chibi-walk-sheet-v3.png` được tạo bằng công cụ sinh ảnh tích hợp, tham
+chiếu tư thế ôm hoa hiện có và ảnh Trần Linh. Có 8 tư thế nguyên người: contact,
+down, passing, up và lượt chân còn lại. Mặt/thân cùng góc ba phần tư sang phải,
+tóc đen, băng đô/áo len xanh, quần kem, túi kem và bó hoa nhất quán. Prompt:
+`assets/chibi-walk-generation.json`.
+Tư thế dừng riêng ở `assets/chibi-walk-rest-v3.png` giữ cùng góc mặt và đặt cả
+hai chân xuống: không dừng giữa bước, không chồng hai khuôn mặt để chuyển cảnh.
+
+```powershell
+node tools/pack-walk.js
+node tools/embed.js
+```
+
+Lệnh đóng gói chỉ cắt từng **sprite nguyên hình**, chuẩn hóa chiều cao và căn
+tâm đầu/mốc chân, không ghép bộ phận. Atlas runtime:
+`assets/chibi-walk-frames.png` + `assets/chibi-walk-frames.json`.
+`js/walk-motion.js` chọn tư thế theo quãng đường và tốc độ; `js/chibi.js` vẽ trọn
+khung, có tư thế quay sang phải và đứng lại cùng góc nhìn. Không tạo khớp gối, không xoay/kéo giãn
+chân trong canvas.
 
 ## Đoạn kết Noel và âm thanh
 
@@ -87,13 +107,15 @@ npm test
 npm run test:browser
 npm run test:browser -- --story
 npm run test:motion
+npm run test:motion -- --record
 npm run test:shots
 ```
 
 - `npm test`: kiểm tra ảnh mới được nhúng, tên/ngày/linh vật đúng và chỉ còn luồng stage 1.
 - `npm run test:browser`: mở Edge thật, thử tên cũ (bị từ chối), nhập Trần Linh (được chấp nhận), kiểm tra Usagi và chân dung chạy.
 - `npm run test:browser -- --story`: kiểm tra thêm ghép chữ, hiện chibi mới, tặng hoa, đi lại và credit; ảnh kiểm chứng trong `.shots/tranlynhh-*.png`.
-- `npm run test:motion`: Edge thật kiểm tra nhiều pha bước chân, xe Noel/chữ đồng bộ, đọc và render WAV thực, tắt tiếng, reset, phát lại, resize và mở trực tiếp `file://`; ảnh kiểm chứng trong `.shots/santa-*.png` và `.shots/chibi-walk-cycle.png`.
+- `npm run test:motion`: Edge thật đối chiếu 90 frame với từng sprite nguồn, kiểm tra 8 tư thế riêng biệt, xe Noel/chữ đồng bộ, đọc và render WAV thực, tắt tiếng, reset, phát lại, resize và mở trực tiếp `file://`; ảnh trong `.shots/santa-*.png` và `.shots/chibi-drawn-walk-cycle.png`.
+- Thêm `--record` để quay video so sánh chuyển động với sprite gốc từ lịch sử Git: `.shots/chibi-drawn-comparison.webm`. Profile trình duyệt thử nghiệm nằm trong thư mục tạm riêng (`os.tmpdir()`), không dùng profile cá nhân.
 - `npm run test:shots`: chụp các nhịp show vào `.shots/` và đi trọn đến credit.
 
 ## Tệp chính
@@ -103,7 +125,7 @@ index.html              trang stage 1
 css/style.css           giao diện console, sân khấu, credit
 js/main.js              kịch bản và điều phối show
 js/noel.js              trang trí pixel-art Noel + đèn và tuyết
-js/gait.js              bước chân hai khớp theo quãng đường
+js/walk-motion.js       chọn 8 tư thế đi nguyên hình theo quãng đường
 js/santa.js             ông già Noel, xe trượt tuyết và tuần lộc
 js/sky.js               bầu trời và THE END theo đuôi xe Noel
 js/audio.js             WebAudio + tiếng ho ho ho, chung nút tắt tiếng
@@ -116,6 +138,10 @@ assets/usagi-src.png    Usagi nền trong suốt bản nguồn
 assets/usagi-128.png    sprite runtime
 assets/chibi-sheet.png  6 tư thế chibi mới từ ảnh Trần Linh
 assets/chibi-frames.png atlas dùng trong animation và ghép chữ
+assets/chibi-walk-sheet-v3.png 8 tư thế đi nguyên người, nền trong suốt
+assets/chibi-walk-rest-v3.png tư thế đứng sau khi bước tới cửa sổ
+assets/chibi-walk-frames.png atlas đi bộ căn theo đầu và mốc chân
+assets/chibi-walk-generation.json prompt tạo bộ tư thế đi mới
 assets/audio/santa-ho-ho-ho.wav tiếng ông già Noel đã render sẵn
 ```
 

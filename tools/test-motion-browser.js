@@ -1,9 +1,10 @@
-/* Real-Edge regression: rig rendering, Santa reveal, WAV decoding and mute. */
+/* Real-Edge regression: intact whole-sprite movement, Santa and audio. */
 'use strict';
 const {spawn}=require('node:child_process');
 const fs=require('node:fs/promises'),path=require('node:path'),assert=require('node:assert/strict');
+const os=require('node:os');
 const {createServer}=require('./serve');
-const ROOT=path.resolve(__dirname,'..'),TEST=path.join(ROOT,'.test-data'),SHOTS=path.join(ROOT,'.shots');
+const ROOT=path.resolve(__dirname,'..'),TEST=path.join(os.tmpdir(),'tranlynhh-browser-tests'),SHOTS=path.join(ROOT,'.shots');
 const EDGE=process.env.EDGE_PATH||'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 (async()=>{
@@ -29,14 +30,47 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
     await send('Emulation.setDeviceMetricsOverride',{width:1440,height:900,deviceScaleFactor:1,mobile:false});
     await send('Page.navigate',{url:base+'/'});await wait(`!!window.MK?.Chibi?.sprite`);
     await js(`MK.Audio.unlock()`);await wait(`MK.Audio.santaInfo.loaded`);
-    const restDiff=await js(`(async()=>{const w=MK.Chibi.W,h=MK.Chibi.H,c=document.createElement('canvas'),d=document.createElement('canvas');c.width=d.width=w;c.height=d.height=h;const a=new MK.Chibi.Actor();a.scale=1;a.alpha=1;a.x=w/2;a.y=h;a.setClip('walk');a.draw(c.getContext('2d'));const im=await MK.U.loadImage(MK.ASSETS.chibi),f=MK.CHIBI_FRAMES.frames.bouquet;d.getContext('2d').drawImage(im,f.x,f.y,w,h,0,0,w,h);const x=c.getContext('2d').getImageData(0,0,w,h).data,y=d.getContext('2d').getImageData(0,0,w,h).data;let diff=0;for(let i=0;i<x.length;i++)if(x[i]!==y[i])diff++;return diff;})()`);
-    assert.equal(restDiff,0,'rig start/stop is pixel-identical to the bouquet, with no pose pop');
+    const restDiff=await js(`(async()=>{const m=MK.CHIBI_WALK_FRAMES,w=m.frameWidth,h=m.frameHeight,c=document.createElement('canvas'),d=document.createElement('canvas');c.width=d.width=w;c.height=d.height=h;const a=new MK.Chibi.Actor();a.scale=1;a.alpha=1;a.x=w/2;a.y=h;a.setClip('walk');a.draw(c.getContext('2d'));const im=await MK.U.loadImage(MK.ASSETS.chibiWalk),f=m.frames.rest;d.getContext('2d').drawImage(im,f.x,f.y,w,h,0,0,w,h);const x=c.getContext('2d').getImageData(0,0,w,h).data,y=d.getContext('2d').getImageData(0,0,w,h).data;let diff=0;for(let i=0;i<x.length;i++)if(x[i]!==y[i])diff++;return diff;})()`);
+    assert.equal(restDiff,0,'movement starts/stops on the matching planted-feet pose, not an overlaid or floating leg');
+    const distortedFrames=await js(`(async()=>{const m=MK.CHIBI_WALK_FRAMES,w=m.frameWidth,h=m.frameHeight,c=document.createElement('canvas'),d=document.createElement('canvas');c.width=d.width=w;c.height=d.height=h;const g=c.getContext('2d'),dg=d.getContext('2d'),im=await MK.U.loadImage(MK.ASSETS.chibiWalk);let failures=0;for(let frame=0;frame<90;frame++){const a=new MK.Chibi.Actor();a.scale=1;a.alpha=1;a.x=w/2;a.setClip('walk');a.walkDistance=frame*80/90;a.walkBlend=1;a.frame=a.walkInfo().frame;a.y=h-a.walkInfo().bob;g.clearRect(0,0,w,h);a.draw(g);const f=m.frames['walk'+a.frame];dg.clearRect(0,0,w,h);dg.drawImage(im,f.x,f.y,w,h,0,0,w,h);const expected=dg.getImageData(0,0,w,h).data,actual=g.getImageData(0,0,w,h).data;for(let i=0;i<actual.length;i++)if(actual[i]!==expected[i]){failures++;break;}}return failures;})()`);
+    assert.equal(distortedFrames,0,'all 90 normalised frames exactly match their complete source drawing');
     const direct=await fetch(base+'/assets/audio/santa-ho-ho-ho.wav');
     assert.equal(direct.headers.get('content-type'),'audio/wav');
     assert.deepEqual(Buffer.from(await direct.arrayBuffer()),await fs.readFile(path.join(ROOT,'assets/audio/santa-ho-ho-ho.wav')));
-    await png('chibi-walk-cycle',`(()=>{const c=document.createElement('canvas');c.width=1440;c.height=580;const g=c.getContext('2d');g.fillStyle='#130c24';g.fillRect(0,0,c.width,c.height);g.fillStyle='#d0b187';g.font='22px monospace';g.fillText('Distance-driven walk / one face + bouquet / planted feet',36,48);g.fillStyle='#4a3b55';g.fillRect(20,476,1400,1);for(let i=0;i<8;i++){const a=new MK.Chibi.Actor();a.alpha=1;a.scale=1.4;a.x=90+i*180;a.y=480;a.setClip('walk');a.walkDistance=i*6;a.walkBlend=1;a.draw(g);g.fillStyle='#d0b187';g.font='17px monospace';g.fillText(''+(i+1),a.x-5,520);}return c.toDataURL();})()`);
+    await png('chibi-drawn-walk-cycle',`(()=>{const c=document.createElement('canvas');c.width=1440;c.height=580;const g=c.getContext('2d');g.fillStyle='#130c24';g.fillRect(0,0,c.width,c.height);g.fillStyle='#d0b187';g.font='20px monospace';g.fillText('8 complete walking poses / real heel-to-toe changes / no cut limbs',28,48);g.fillStyle='#4a3b55';g.fillRect(20,476,1400,1);for(let i=0;i<8;i++){const a=new MK.Chibi.Actor();a.alpha=1;a.scale=1.4;a.x=90+i*180;a.y=480;a.setClip('walk');a.walkDistance=i*10;a.walkBlend=1;a.frame=i;a.draw(g);g.fillStyle='#d0b187';g.font='17px monospace';g.fillText(''+(i+1),a.x-5,520);}return c.toDataURL();})()`);
     // Same face/flowers at all phases. Native canvas pixels, not generated art.
-    assert.equal(await js(`(()=>{const a=new MK.Chibi.Actor();a.setClip('walk');a.moveTo(90,100);const p=JSON.stringify(a.gaitInfo());for(let i=0;i<120;i++)a.update(1/30);return p===JSON.stringify(a.gaitInfo());})()`),true);
+    assert.equal(await js(`(()=>{const a=new MK.Chibi.Actor();a.setClip('walk');a.moveTo(90,100,1);const p=JSON.stringify(a.walkInfo());for(let i=0;i<120;i++)a.update(1/30);return p===JSON.stringify(a.walkInfo());})()`),true);
+    if(process.argv.includes('--record')) {
+      // A moving comparison, not another still-image-only visual check.
+      const {execFileSync}=require('node:child_process');
+      const oldURI='data:image/png;base64,'+execFileSync('git',['show','e37a39e:assets/chibi-frames.png'],{cwd:ROOT,maxBuffer:10000000}).toString('base64');
+      const oldMap=JSON.parse(execFileSync('git',['show','e37a39e:assets/chibi-frames.json'],{cwd:ROOT,encoding:'utf8'}));
+      const video=await js(`(async()=>{
+        const old=await MK.U.loadImage(${JSON.stringify(oldURI)}),frames=${JSON.stringify(oldMap.frames)};
+        const c=document.createElement('canvas');c.width=960;c.height=800;const g=c.getContext('2d');
+        const a=new MK.Chibi.Actor();a.scale=1.3;a.alpha=1;a.x=280;a.y=755;a.setClip('walk');
+        const stream=c.captureStream(30),type=MediaRecorder.isTypeSupported('video/webm;codecs=vp9')?'video/webm;codecs=vp9':'video/webm';
+        const recorder=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:1800000}),chunks=[];
+        const stopped=new Promise(resolve=>{recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};recorder.onstop=resolve;});
+        recorder.start();const start=performance.now();
+        await new Promise(resolve=>{function render(now){
+          const time=(now-start)/1000,t=Math.max(0,time-.6),duration=MK.WalkMotion.duration(375/1.3),p=Math.min(1,t/duration),e=MK.WalkMotion.travel(p),x=280+375*e;
+          g.fillStyle='#130c24';g.fillRect(0,0,c.width,c.height);g.imageSmoothingEnabled=false;
+          g.fillStyle='#d0b187';g.font='22px monospace';g.fillText('Original e37a39e: five whole-sprite beats',32,40);
+          g.fillText('Tran Linh: 8 complete poses, NO cut-up legs',32,435);
+          g.fillStyle='#4a3b55';g.fillRect(25,367,910,1);g.fillRect(25,757,910,1);
+          const oldP=Math.min(1,t/3),oldX=280+375*MK.U.ease.inOutCubic(oldP),i=oldP>0&&oldP<1?Math.floor(t*9)%5:0,f=frames['idle'+i],bob=[0,-2,-3,-2,-1][i];
+          g.drawImage(old,f.x,f.y,f.w,f.h,Math.round(oldX-f.w*1.3/2),Math.round(365-f.h*1.3+bob*1.3),f.w*1.3,f.h*1.3);
+          a.moveTo(x,(655-x),Math.min(t,duration));a.draw(g);
+          if(time<5.3)requestAnimationFrame(render);else resolve();
+        }requestAnimationFrame(render);});
+        recorder.stop();await stopped;stream.getTracks().forEach(track=>track.stop());
+        return await new Promise(resolve=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.readAsDataURL(new Blob(chunks,{type}));});
+      })()`);
+      const file=Buffer.from(video.split(',')[1],'base64');assert.ok(file.length>20000);
+      await fs.writeFile(path.join(SHOTS,'chibi-drawn-comparison.webm'),file);
+      console.log('Recorded original/restored motion comparison:',file.length,'bytes.');
+    }
     const voice=await js(`MK.Audio.santaHoHoHo()`);assert.equal(voice,true);
     assert.equal(await js(`MK.Audio.santaInfo.playing`),true);
     await js(`MK.Audio.setEnabled(false)`);assert.equal(await js(`MK.Audio.santaInfo.playing`),false);
@@ -73,8 +107,8 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
     await wait(`!!window.MK?.Chibi?.sprite`);await js(`MK.Audio.unlock()`);await wait(`MK.Audio.santaInfo.loaded`);
     assert.equal(await js(`MK.Audio.santaHoHoHo()`),true);await js(`MK.Audio.stopSanta()`);
     assert.deepEqual(errors,[]);
-    await fs.writeFile(path.join(SHOTS,'motion-browser-report.json'),JSON.stringify({passed:true,rendered,desktop:mid,complete:end,voiceCuesPerFlight:1,viewports:[[1440,900],[390,844]],fileOpen:true},null,2));
-    console.log('PASS motion: planted-foot rig; Santa + trailing THE END; real WAV decode/output; mute, reset, replay, resize; desktop, mobile, file://.');
+    await fs.writeFile(path.join(SHOTS,'motion-browser-report.json'),JSON.stringify({passed:true,style:'drawn-whole-sprite-cycle',drawnPoses:8,originalReference:'e37a39e',distortedFrames,rendered,desktop:mid,complete:end,voiceCuesPerFlight:1,viewports:[[1440,900],[390,844]],fileOpen:true},null,2));
+    console.log('PASS motion: 8 complete walking drawings, 90/90 unmodified frames; Santa + trailing THE END; WAV/mute/replay/resize; desktop, mobile, file://.');
     await send('Browser.close').catch(()=>{});
   } finally {
     if(ws)ws.close();if(browser)browser.kill();if(server)await new Promise(resolve=>{server.close(resolve);server.closeAllConnections();});

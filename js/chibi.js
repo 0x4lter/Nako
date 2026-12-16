@@ -1,10 +1,10 @@
-/* Trần Linh: a stable bouquet sprite with continuously articulated legs.
-   No alternating heads, disappearing flowers or FPS-driven moonwalking. */
+/* Trần Linh: complete illustrated walk poses, like the original frame renderer.
+   No cut-up legs, artificial knees, rotation or stretching at runtime. */
 window.MK = window.MK || {};
 MK.Chibi = (function () {
   'use strict';
   const U = MK.U;
-  let sheet = null, map = null, flat = null, walkCanvas = null, walkCtx = null;
+  let sheet = null, map = null, flat = null, walkSheet = null, walkMap = null;
   let BODY_W = 112, BODY_H = 218;
   let anchors = {hand: {x: .5, y: .61}, head: {x: .5, y: .20}};
   const clips = {};
@@ -23,7 +23,9 @@ MK.Chibi = (function () {
   function defineClips() {
     // A short blink amid a long open-eyed idle, not five unrelated faces.
     clips.idle = {frames: ['idle0','idle0','idle0','idle0','idle0','idle1','idle0','idle0','idle2','idle2','idle0','idle0'], fps: 5, loop: true, breathe: true};
-    clips.walk = {frames: ['bouquet'], fps: 1, loop: true, rig: true};
+    clips.walk = {frames: MK.CHIBI_WALK_FRAMES.frameOrder, fps: MK.WalkMotion.FPS, loop: true, wholeSprite: true, walkAtlas: true};
+    clips.turn = {frames: ['rest'], fps: 4, loop: true, walkAtlas: true};
+    clips.window = {frames: ['rest'], fps: 4, loop: true, walkAtlas: true, breathe: true};
     clips.arrive = {frames: Array(7).fill('idle0'), fps: 12, loop: false, grow: true};
     clips.conjure = {frames: ['idle0','idle0','bouquet','bouquet'], fps: 5, loop: false, bob: [0,-1,-1,0], spark: true};
     clips.hold = {frames: ['bouquet'], fps: 4, loop: true, breathe: true};
@@ -32,30 +34,31 @@ MK.Chibi = (function () {
     this.x = 0; this.y = 0; this.scale = 2;
     this.clipName = 'idle'; this.frame = 0; this.time = 0; this.clock = 0; this.clipElapsed = 0;
     this.alpha = 0; this.onEnd = null;
-    this.walkDistance = 0; this.walkBlend = 0; this.walkDirection = 1;
+    this.walkDistance = 0; this.walkBlend = 0; this.walkElapsed = 0;
   }
   Actor.prototype.setClip = function (name, onEnd) {
     if (!clips[name]) name = 'idle';
     if (this.clipName === name && clips[name].loop) return;
     this.clipName = name; this.frame = 0; this.time = 0; this.clipElapsed = 0;
     this.onEnd = onEnd || null;
-    if (name === 'walk') { this.walkDistance = 0; this.walkBlend = 0; this.walkPreviousX = this.x; }
+    if (name === 'walk') { this.walkDistance = 0; this.walkBlend = 0; this.walkElapsed = 0; this.walkPreviousX = this.x; }
   };
-  Actor.prototype.moveTo = function (x, remaining = Infinity) {
+  Actor.prototype.moveTo = function (x, remaining = Infinity, elapsed) {
     const delta = x - this.walkPreviousX;
-    if (Math.abs(delta) > .00001) this.walkDirection = Math.sign(delta);
     this.walkDistance += Math.abs(delta) / this.scale;
     this.walkBlend = U.smooth(0, 8, this.walkDistance) * U.smooth(0, 8, remaining / this.scale);
+    this.walkElapsed = elapsed === undefined ? this.walkDistance / 70 : elapsed;
+    this.frame = MK.WalkMotion.sample(this.walkDistance).frame;
     this.x = this.walkPreviousX = x;
   };
-  Actor.prototype.gaitInfo = function () {
-    return MK.Gait.sample(this.walkDistance, this.walkBlend, this.walkDirection);
+  Actor.prototype.walkInfo = function () {
+    return MK.WalkMotion.sample(this.walkDistance, this.walkBlend);
   };
   Actor.prototype.update = function (dt) {
     const c = clips[this.clipName];
     if (!c) return;
     this.clock += dt; this.clipElapsed += dt; this.time += dt;
-    if (c.rig) return; // root-motion distance drives every pose, including pauses
+    if (c.wholeSprite) return; // the director sets the movement clock; a pause stays still
     const step = 1 / c.fps;
     while (this.time >= step) {
       this.time -= step; this.frame++;
@@ -69,43 +72,20 @@ MK.Chibi = (function () {
       }
     }
   };
-  function segment(g, f, sourceX, sourceY, width, height, a, b) {
-    g.save(); g.translate(a.x, a.y);
-    g.rotate(-Math.atan2(b.x - a.x, b.y - a.y));
-    const length = Math.hypot(b.x - a.x, b.y - a.y);
-    // A two-pixel overlap hides joint seams without changing the trouser texture.
-    g.drawImage(sheet, f.x + sourceX, f.y + sourceY, width, height + 2,
-      -width / 2, 0, width, length + 2);
-    g.restore();
-  }
-  function drawRig(actor) {
-    const f = map.bouquet, pose = actor.gaitInfo(), g = walkCtx;
-    g.clearRect(0, 0, BODY_W, BODY_H);
-    g.save(); g.translate(0, pose.bob);
-    // The rear leg is occluded by the near leg, as in the source portrait.
-    for (const i of [1, 0]) {
-      const leg = pose.legs[i], sx = i ? 52 : 30, width = i ? 23 : 22;
-      segment(g, f, sx, 147, width, 31, leg.hip, leg.knee);
-      segment(g, f, sx, 178, width, 27, leg.knee, leg.ankle);
-      g.drawImage(sheet, f.x + sx, f.y + 205, width, 13,
-        leg.ankle.x - width / 2, leg.ankle.y, width, 13);
-    }
-    // Exactly the same face, hair, arms, bag and bouquet in every walking frame.
-    g.drawImage(sheet, f.x, f.y, BODY_W, 150, 0, 0, BODY_W, 150);
-    g.restore();
-    return walkCanvas;
-  }
   Actor.prototype.draw = function (ctx) {
     if (this.alpha <= .01 || !sheet) return;
-    const c = clips[this.clipName], i = Math.min(this.frame, c.frames.length - 1), f = map[c.frames[i]];
-    const bob = (c.bob ? c.bob[i] || 0 : 0) + (c.breathe ? Math.sin(this.clock * 2.1) * .65 : 0);
+    const c = clips[this.clipName], i = Math.min(this.frame, c.frames.length - 1);
+    const f = c.wholeSprite && this.walkBlend < .15 ? walkMap.rest
+      : c.walkAtlas ? walkMap[c.frames[i]] : map[c.frames[i]];
+    const bob = c.wholeSprite ? this.walkInfo().bob
+      : (c.bob ? c.bob[i] || 0 : 0) + (c.breathe ? Math.sin(this.clock * 2.1) * .65 : 0);
     const grow = c.grow ? U.lerp(.86, 1, U.ease.outBack(U.clamp(this.clipElapsed / .55, 0, 1), 1.6)) : 1;
     const w = f.w * this.scale * grow, h = f.h * this.scale * grow;
     const dx = Math.round(this.x - w / 2), dy = Math.round(this.y - h + bob * this.scale);
     ctx.save(); ctx.globalAlpha = this.alpha; ctx.imageSmoothingEnabled = false;
     if (c.spark || c.grow) glow(ctx, this.x, this.y - h * .55, h * .5, 'rgba(255,190,240,0.22)', 'rgba(255,190,240,0)');
-    if (c.rig) ctx.drawImage(drawRig(this), dx, dy, w, h);
-    else ctx.drawImage(sheet, f.x, f.y, f.w, f.h, dx, dy, w, h);
+    // One complete drawing, no overlaid faces/ghosting or cut-up body parts.
+    ctx.drawImage(c.walkAtlas ? walkSheet : sheet, f.x, f.y, f.w, f.h, dx, dy, w, h);
     if (c.spark) {
       const rnd = U.mulberry32(0x9a1 + i), hand = this.handWorld();
       for (let k = 0; k < 14; k++) {
@@ -123,7 +103,7 @@ MK.Chibi = (function () {
   return {
     get W() { return BODY_W; }, get H() { return BODY_H; },
     async build() {
-      const raw = await U.loadImage(MK.ASSETS.chibi);
+      const [raw, walkRaw] = await Promise.all([U.loadImage(MK.ASSETS.chibi), U.loadImage(MK.ASSETS.chibiWalk)]);
       const manifest = MK.CHIBI_FRAMES;
       if (manifest.character !== 'Trần Linh' || manifest.version !== 2) throw new Error('Expected the new Trần Linh sprite sheet.');
       if (raw.width !== manifest.width || raw.height !== manifest.height) throw new Error('Sprite sheet dimensions do not match the manifest.');
@@ -135,11 +115,22 @@ MK.Chibi = (function () {
         }
       }
       sheet = raw; // Flowers already belong to this new outfit; no old rose-patch coordinates.
+      const walkManifest = MK.CHIBI_WALK_FRAMES;
+      if (!walkManifest || walkManifest.character !== 'Trần Linh' || walkManifest.type !== 'whole-sprite-walk-cycle'
+        || walkManifest.frameOrder.length !== 8 || walkRaw.width !== walkManifest.width || walkRaw.height !== walkManifest.height) {
+        throw new Error('Expected eight complete matching walking poses.');
+      }
+      walkMap = walkManifest.frames;
+      for (const name of [...walkManifest.frameOrder, 'rest']) {
+        const f = walkMap[name];
+        if (!f || f.x < 0 || f.y < 0 || f.x + f.w > walkRaw.width || f.y + f.h > walkRaw.height
+          || f.w !== walkManifest.frameWidth || f.h !== manifest.frameHeight) throw new Error('Invalid whole walking pose: ' + name);
+      }
+      walkSheet = walkRaw;
       BODY_W = manifest.frameWidth; BODY_H = manifest.frameHeight; anchors = manifest.anchors;
       defineClips();
       flat = U.makeCanvas(BODY_W, BODY_H);
       U.ctxOf(flat, false).drawImage(sheet, map.idle0.x, map.idle0.y, BODY_W, BODY_H, 0, 0, BODY_W, BODY_H);
-      walkCanvas = U.makeCanvas(BODY_W, BODY_H); walkCtx = U.ctxOf(walkCanvas, false);
       return {clips: Object.keys(clips).length, frames: this.frameCount(), poses: Object.keys(map).length};
     },
     frameCount() { return Object.values(clips).reduce((n, c) => n + c.frames.length, 0); },
