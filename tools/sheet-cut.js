@@ -1,104 +1,72 @@
-/* Cut the poses we need out of the supplied chibi sheet, trim each to its
-   own ink, normalise them to a common body height, and pack them into one
-   tight strip with a JSON manifest. */
-const fs = require('fs');
-const path = require('path');
-const { decode, encode } = require('./png');
+/* Pack the six Trần Linh poses from the generated transparent 3x2 sheet.
+   All poses share a fixed canvas, centre and foot baseline to avoid jumps. */
+'use strict';
+const fs = require('node:fs');
+const path = require('node:path');
+const {decode, encode} = require('./png');
+const ROOT = path.resolve(__dirname, '..');
+const src = decode(fs.readFileSync(path.join(ROOT, 'assets/chibi-sheet.png')));
+const A = 90, COLS = 3, BODY_H = 210, FRAME_W = 112, FRAME_H = 218, BASELINE = 214, PAD = 2;
+const names = ['idle0', 'idle1', 'idle2', 'walk0', 'walk1', 'bouquet'];
 
-const src = decode(fs.readFileSync(path.join(__dirname, '../assets/chibi-sheet.png')));
-const { width: SW, height: SH, data } = src;
-
-// component boxes measured by tools/sheet-scan.js
-const PICK = [
-  // the IDLE label dips into the top-left of this box
-  { name: 'idle0', x: 392, y: 347, w: 95, h: 210, exclude: [[380, 340, 62, 18], [380, 550, 62, 14]] },
-  { name: 'idle1', x: 512, y: 347, w: 96, h: 209 },
-  { name: 'idle2', x: 633, y: 348, w: 95, h: 208 },
-  { name: 'idle3', x: 754, y: 347, w: 97, h: 209 },
-  { name: 'idle4', x: 877, y: 348, w: 99, h: 209 },
-  // The WALK and RUN rows are drawn to different chibi proportions than
-  // IDLE - bigger heads, shorter bodies - so mixing them makes her change
-  // shape mid-step.  She keeps the idle cycle and simply glides instead.
-  { name: 'bouquet', x: 1019, y: 437, w: 150, h: 237 },
-];
-
-const A = 90;
-function blank(rects) {
-  if (!rects) return;
-  for (const [rx, ry, rw, rh] of rects) {
-    for (let y = ry; y < ry + rh; y++) {
-      for (let x = rx; x < rx + rw; x++) {
-        if (x < 0 || y < 0 || x >= SW || y >= SH) continue;
-        data[(y * SW + x) * 4 + 3] = 0;
-      }
-    }
+function rowBands() {
+  const rows = new Uint32Array(src.height);
+  for (let y = 0; y < src.height; y++) for (let x = 0; x < src.width; x++) {
+    if (src.data[(y * src.width + x) * 4 + 3] > A) rows[y]++;
   }
-}
-for (const p of PICK) blank(p.exclude);
-
-function trim(box) {
-  let x0 = box.x + box.w, y0 = box.y + box.h, x1 = box.x, y1 = box.y;
-  for (let y = box.y; y < box.y + box.h; y++) {
-    for (let x = box.x; x < box.x + box.w; x++) {
-      if (x < 0 || y < 0 || x >= SW || y >= SH) continue;
-      if (data[(y * SW + x) * 4 + 3] > A) {
-        if (x < x0) x0 = x; if (x > x1) x1 = x;
-        if (y < y0) y0 = y; if (y > y1) y1 = y;
-      }
-    }
+  const bands = []; let start = -1;
+  for (let y = 0; y <= src.height; y++) {
+    const ink = rows[y] > 3;
+    if (ink && start < 0) start = y;
+    if (!ink && start >= 0) { if (y - start > 50) bands.push({y: start, h: y - start}); start = -1; }
   }
-  if (x1 < x0) return null;
-  return { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+  if (bands.length !== 2) throw new Error('Expected exactly two separated sprite rows; inspect the generated sheet.');
+  return bands;
 }
-
-const cut = [];
-for (const p of PICK) {
-  const t = trim(p);
-  if (!t) { console.log('EMPTY', p.name); continue; }
-  cut.push(Object.assign({ name: p.name }, t));
-  console.log(p.name.padEnd(9), t.x + ',' + t.y, t.w + 'x' + t.h);
-}
-
-// normalise: every pose is scaled so its body height matches the idle row
-const idleH = cut.filter(c => c.name.startsWith('idle'))
-  .reduce((a, c) => Math.max(a, c.h), 1);
-console.log('reference body height:', idleH);
-
-const PAD = 2;
-let ox = PAD, maxH = 0;
-const frames = [];
-for (const c of cut) {
-  const s = c.name.startsWith('idle') ? 1 : idleH / c.h;
-  const w = Math.round(c.w * s), h = Math.round(c.h * s);
-  frames.push({ name: c.name, sx: c.x, sy: c.y, sw: c.w, sh: c.h, x: ox, y: PAD, w, h, s });
-  ox += w + PAD;
-  if (h > maxH) maxH = h;
-}
-const OW = ox, OH = maxH + PAD * 2;
-console.log('packed sheet', OW + 'x' + OH);
-
-// nearest-neighbour resample keeps the pixel-doll edges crisp
-const out = Buffer.alloc(OW * OH * 4);
-for (const f of frames) {
-  for (let y = 0; y < f.h; y++) {
-    const syf = f.sy + Math.min(f.sh - 1, Math.floor((y + 0.5) * f.sh / f.h));
-    for (let x = 0; x < f.w; x++) {
-      const sxf = f.sx + Math.min(f.sw - 1, Math.floor((x + 0.5) * f.sw / f.w));
-      const s = (syf * SW + sxf) * 4;
-      if (data[s + 3] <= A) continue;
-      const d = ((f.y + y) * OW + (f.x + x)) * 4;
-      out[d] = data[s]; out[d + 1] = data[s + 1];
-      out[d + 2] = data[s + 2]; out[d + 3] = 255;
-    }
+function bounds(rect) {
+  let x0 = rect.x + rect.w, y0 = rect.y + rect.h, x1 = -1, y1 = -1;
+  for (let y = rect.y; y < rect.y + rect.h; y++) for (let x = rect.x; x < rect.x + rect.w; x++) {
+    if (src.data[(y * src.width + x) * 4 + 3] <= A) continue;
+    x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
   }
+  if (x1 < x0 || y1 < y0) throw new Error('Empty pose in generated sheet');
+  return {x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1};
 }
-
-fs.writeFileSync(path.join(__dirname, '../assets/chibi-frames.png'),
-  encode({ width: OW, height: OH, data: out }));
-
-const manifest = { width: OW, height: OH, frames: {} };
-for (const f of frames) manifest.frames[f.name] = { x: f.x, y: f.y, w: f.w, h: f.h };
-fs.writeFileSync(path.join(__dirname, '../assets/chibi-frames.json'),
-  JSON.stringify(manifest, null, 2));
-console.log('wrote assets/chibi-frames.png +.json',
-  fs.statSync(path.join(__dirname, '../assets/chibi-frames.png')).size, 'bytes');
+const rows = rowBands();
+const poses = names.map((name, i) => {
+  const col = i % COLS, row = rows[Math.floor(i / COLS)];
+  const x = Math.round(col * src.width / COLS), right = Math.round((col + 1) * src.width / COLS);
+  const box = bounds({x, y: row.y, w: right - x, h: row.h});
+  return {name, box, width: Math.round(box.w * BODY_H / box.h)};
+});
+if (poses.some(p => p.width > FRAME_W - 8)) throw new Error('Pose exceeds fixed frame; inspect proportions before packing.');
+const width = PAD + names.length * (FRAME_W + PAD), height = FRAME_H + PAD * 2;
+const out = Buffer.alloc(width * height * 4);
+const manifest = {
+  version: 2,
+  character: 'Trần Linh',
+  reference: 'portrait.jpg',
+  source: 'chibi-sheet.png',
+  width, height,
+  frameWidth: FRAME_W, frameHeight: FRAME_H,
+  footBaseline: BASELINE,
+  anchors: {hand: {x: .5, y: .61}, head: {x: .5, y: .20}},
+  frames: {},
+};
+for (const [i, pose] of poses.entries()) {
+  const frameX = PAD + i * (FRAME_W + PAD), frameY = PAD;
+  const left = Math.round((FRAME_W - pose.width) / 2), top = BASELINE - BODY_H;
+  for (let y = 0; y < BODY_H; y++) for (let x = 0; x < pose.width; x++) {
+    const sy = pose.box.y + Math.min(pose.box.h - 1, Math.floor((y + .5) * pose.box.h / BODY_H));
+    const sx = pose.box.x + Math.min(pose.box.w - 1, Math.floor((x + .5) * pose.box.w / pose.width));
+    const s = (sy * src.width + sx) * 4;
+    if (src.data[s + 3] <= A) continue;
+    const d = ((frameY + top + y) * width + frameX + left + x) * 4;
+    out[d] = src.data[s]; out[d + 1] = src.data[s + 1]; out[d + 2] = src.data[s + 2]; out[d + 3] = 255;
+  }
+  manifest.frames[pose.name] = {x: frameX, y: frameY, w: FRAME_W, h: FRAME_H};
+  console.log(pose.name, 'source', pose.box, 'body', pose.width + 'x' + BODY_H);
+}
+fs.writeFileSync(path.join(ROOT, 'assets/chibi-frames.png'), encode({width, height, data: out}));
+fs.writeFileSync(path.join(ROOT, 'assets/chibi-frames.json'), JSON.stringify(manifest, null, 2) + '\n');
+console.log(`Packed ${names.length} matching poses: ${width}x${height}, foot baseline ${BASELINE}.`);

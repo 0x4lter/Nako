@@ -15,7 +15,7 @@ MK.ASSETS = {
   kitty: 'data:image/png;base64,${wrap(usagi)}',
   // Trần Linh
   portrait: 'data:image/jpeg;base64,${wrap(portrait)}',
-  // poses cut from the supplied chibi character sheet
+  // Trần Linh: black hair, blue headband/sweater, cream trousers and bag
   chibi: 'data:image/png;base64,${wrap(chibi)}'
 };
 MK.CHIBI_FRAMES = ${chibiMap};

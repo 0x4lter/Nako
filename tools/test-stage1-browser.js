@@ -30,6 +30,8 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
     const evalJS=async expression=>{const r=await send('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});if(r.exceptionDetails)throw new Error(r.exceptionDetails.text);return r.result.value;};
     const waitFor=async(expr,timeout=30000)=>{const end=Date.now()+timeout;while(Date.now()<end){if(await evalJS(expr))return;await sleep(120);}throw new Error('Timeout '+expr);};
     await send('Page.enable');await send('Runtime.enable');
+    await fs.mkdir(path.join(ROOT,'.shots'),{recursive:true});
+    const shot=async name=>{const data=await send('Page.captureScreenshot',{format:'png'});await fs.writeFile(path.join(ROOT,'.shots',name+'.png'),Buffer.from(data.data,'base64'));};
     await send('Page.navigate',{url:base+'/?chapter=birthday'});
     await waitFor(`document.querySelector('.tinput') && !document.querySelector('.tinput').disabled`);
     assert.equal(await evalJS(`document.title.includes('Trần Linh')`),true);
@@ -44,6 +46,36 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
     const state=await evalJS(`({name:document.querySelector('.dlg-name')?.textContent,frames:__mkdebug().frames,chars:__mkdebug().chars,portrait:MK.ASSETS.portrait.slice(0,23),mascot:MK.ASSETS.kitty.slice(0,22)})`);
     assert.match(state.name,/USAGI/);assert.ok(state.frames>=90);assert.equal(state.chars,'tranlinh');
     assert.equal(state.portrait,'data:image/jpeg;base64,');assert.equal(state.mascot,'data:image/png;base64,');
+    assert.deepEqual(await evalJS(`({character:MK.Chibi.character,poses:Object.keys(MK.CHIBI_FRAMES.frames),width:MK.Chibi.W,height:MK.Chibi.H})`),
+      {character:'Trần Linh',poses:['idle0','idle1','idle2','walk0','walk1','bouquet'],width:112,height:218});
+    const sprite=await evalJS(`MK.Chibi.sprite.toDataURL('image/png')`);
+    await fs.writeFile(path.join(ROOT,'.shots/tranlynhh-chibi-idle.png'),Buffer.from(sprite.split(',')[1],'base64'));
+    if(process.argv.includes('--story')) {
+      // Follow actual runtime phases; clicking only advances dialogue, never changes show state.
+      const seen=new Set(), end=Date.now()+175000;
+      while(Date.now()<end) {
+        const s=await evalJS(`__mkdebug()`);
+        const key=s.after?'after':s.credits?'credits':s.chibi>.95?s.chibiClip:s.phase;
+        if(key&&!seen.has(key)) {
+          seen.add(key);
+          if(['fall','assemble','conjure','hold','walk','credits','after'].includes(key)) await shot('tranlynhh-'+key);
+        }
+        if(s.after)break;
+        await evalJS(`document.querySelector('#dialogue.show')?.click()`);
+        await sleep(160);
+      }
+      assert.ok(seen.has('fall')&&seen.has('assemble'),'letters morph into the new silhouette');
+      assert.ok(seen.has('conjure')&&seen.has('hold')&&seen.has('walk'),'new bouquet and walking art execute');
+      assert.ok(seen.has('credits')&&seen.has('after'),'show completes at credits and final card');
+      const creditMatches=await evalJS(`document.getElementById('cr-face-thu').src===MK.Chibi.sprite.toDataURL('image/png')`);
+      assert.equal(creditMatches,true,'credit image comes from the new chibi too');
+      console.log('PASS full story: letter morph → matching chibi → bouquet → walking → credits.');
+    }
+    await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+    await send('Page.navigate',{url:base+'/'});
+    await waitFor(`document.querySelector('.tinput') && !document.querySelector('.tinput').disabled`);
+    assert.equal(await evalJS(`document.body.scrollWidth<=innerWidth`),true);
+    await shot('tranlynhh-mobile-gate');
     assert.deepEqual(errors,[]);
     console.log('PASS stage-one browser: legacy URL stays on gate, old name rejected, Trần Linh accepted, Usagi + portrait animate.');
     await send('Browser.close').catch(()=>{});

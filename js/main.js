@@ -1259,6 +1259,7 @@ window.MK = window.MK || {};
     credits: !!document.getElementById('credits').classList.contains('show'),
     after: !!document.getElementById('aftercredit').classList.contains('in'),
     chibi: state.chibi ? +state.chibi.alpha.toFixed(2) : null,
+    chibiClip: state.chibi ? state.chibi.clipName : null,
     sky: +state.skyFade.toFixed(2),
     degraded: state.degraded,
   });

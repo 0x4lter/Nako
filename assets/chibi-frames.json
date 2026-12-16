@@ -1,42 +1,59 @@
 {
-  "width": 628,
-  "height": 213,
+  "version": 2,
+  "character": "Trần Linh",
+  "reference": "portrait.jpg",
+  "source": "chibi-sheet.png",
+  "width": 686,
+  "height": 222,
+  "frameWidth": 112,
+  "frameHeight": 218,
+  "footBaseline": 214,
+  "anchors": {
+    "hand": {
+      "x": 0.5,
+      "y": 0.61
+    },
+    "head": {
+      "x": 0.5,
+      "y": 0.2
+    }
+  },
   "frames": {
     "idle0": {
       "x": 2,
       "y": 2,
-      "w": 95,
-      "h": 209
+      "w": 112,
+      "h": 218
     },
     "idle1": {
-      "x": 99,
+      "x": 116,
       "y": 2,
-      "w": 96,
-      "h": 209
+      "w": 112,
+      "h": 218
     },
     "idle2": {
-      "x": 197,
+      "x": 230,
       "y": 2,
-      "w": 95,
-      "h": 208
+      "w": 112,
+      "h": 218
     },
-    "idle3": {
-      "x": 294,
+    "walk0": {
+      "x": 344,
       "y": 2,
-      "w": 97,
-      "h": 209
+      "w": 112,
+      "h": 218
     },
-    "idle4": {
-      "x": 393,
+    "walk1": {
+      "x": 458,
       "y": 2,
-      "w": 99,
-      "h": 209
+      "w": 112,
+      "h": 218
     },
     "bouquet": {
-      "x": 494,
+      "x": 572,
       "y": 2,
-      "w": 132,
-      "h": 209
+      "w": 112,
+      "h": 218
     }
   }
 }

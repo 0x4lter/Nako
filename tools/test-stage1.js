@@ -3,6 +3,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const vm = require('node:vm');
+const {decode} = require('./png');
 const ROOT = path.resolve(__dirname, '..');
 const text = file => fs.readFileSync(path.join(ROOT, file), 'utf8');
 
@@ -41,5 +43,38 @@ test('stage-one Trần Linh edition', async t => {
     const terminal = text('js/terminal.js');
     assert.match(terminal, /const TARGET = 'tranlinh'/);
     assert.match(terminal, /const CANON = 'Trần Linh'/);
+  });
+  await t.test('new chibi atlas has six transparent, aligned blue-outfit poses', () => {
+    const atlas = decode(fs.readFileSync(path.join(ROOT, 'assets/chibi-frames.png')));
+    const manifest = JSON.parse(text('assets/chibi-frames.json'));
+    assert.equal(manifest.character, 'Trần Linh'); assert.equal(manifest.version, 2);
+    assert.equal(atlas.width, manifest.width); assert.equal(atlas.height, manifest.height);
+    assert.deepEqual(Object.keys(manifest.frames), ['idle0','idle1','idle2','walk0','walk1','bouquet']);
+    for (const [name, f] of Object.entries(manifest.frames)) {
+      assert.equal(f.w, manifest.frameWidth); assert.equal(f.h, manifest.frameHeight);
+      assert.ok(f.x >= 0 && f.y >= 0 && f.x + f.w <= atlas.width && f.y + f.h <= atlas.height);
+      let blue = 0, dark = 0, visible = 0, bottom = 0;
+      for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) {
+        const offset = ((f.y + y) * atlas.width + f.x + x) * 4;
+        const [r,g,b,a] = atlas.data.subarray(offset,offset + 4);
+        if (!a) continue;
+        assert.equal(a, 255, 'crisp pixel alpha'); visible++; bottom = Math.max(bottom, y);
+        assert.ok(x > 0 && x < f.w - 1 && y > 0 && y < f.h - 1, name + ' must not touch a frame edge');
+        if (b > r * 1.08 && b > g * 1.02 && g > 50) blue++;
+        if (r < 100 && g < 95 && b < 90) dark++;
+      }
+      assert.ok(visible > 5000, name + ' is not empty');
+      assert.ok(blue > 300, name + ' has the blue sweater/headband');
+      assert.ok(dark > 500, name + ' has black hair');
+      assert.ok(Math.abs(bottom + 1 - manifest.footBaseline) <= 1, name + ' shares the foot baseline');
+    }
+  });
+  await t.test('embedded sprite and manifest are exactly the new files', () => {
+    const context = {}; context.window = context;
+    vm.runInNewContext(text('js/assets.data.js'), context);
+    assert.deepEqual(Buffer.from(context.MK.ASSETS.chibi.split(',')[1], 'base64'), fs.readFileSync(path.join(ROOT, 'assets/chibi-frames.png')));
+    assert.deepEqual(JSON.parse(JSON.stringify(context.MK.CHIBI_FRAMES)), JSON.parse(text('assets/chibi-frames.json')));
+    assert.doesNotMatch(text('js/chibi.js'), /patchBouquet|idle3|idle4/);
+    assert.match(text('js/chibi.js'), /frames: \['walk0','walk1'\]/);
   });
 });
