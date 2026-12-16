@@ -1,8 +1,7 @@
 /* ============================================================
    sky.js - the curtain call
-   A night sky over the castle roofline, plus a firework system.
-   Shells rise, burst, and their sparks fly to sampled points of a
-   word so the finale literally writes THE END across the sky.
+   A snowy castle sky. Santa's sleigh leaves a warm star trail;
+   THE END is revealed only where the back of the sleigh has passed.
    ============================================================ */
 window.MK = window.MK || {};
 
@@ -16,6 +15,7 @@ MK.Sky = (function () {
   const shells = [];
   const sparks = [];
   let textPending = [];
+  let santa = null, endCard = null, endBounds = null, lastClock = 0;
   let rnd = U.mulberry32(0x5217);
 
   const HUES = [345, 315, 285, 200, 45, 15, 160];
@@ -173,6 +173,55 @@ MK.Sky = (function () {
     return pts;
   }
 
+  function bakeEndCard() {
+    if (!santa) return;
+    endCard = U.makeCanvas(W, H);
+    const g = U.ctxOf(endCard, false), maxWidth = W * .86;
+    let size = Math.round(H * .23);
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    for (;;) {
+      g.font = 'bold ' + size + 'px ' + MK.Mosaic.FONT_STACK;
+      if (g.measureText(santa.text).width <= maxWidth || size <= 8) break;
+      size--;
+    }
+    const width = g.measureText(santa.text).width, y = Math.round(H * .48);
+    endBounds = {left: (W - width) / 2, right: (W + width) / 2, width, y};
+    // A solid, readable pixel-font word, rather than disconnected exploding dots.
+    g.fillStyle = '#805b46'; g.fillText(santa.text, W / 2 + 1, y + 2);
+    g.fillStyle = '#ffe4a3'; g.fillText(santa.text, W / 2, y + 1);
+    g.fillStyle = '#fff4d4'; g.fillText(santa.text, W / 2, y);
+  }
+  function santaPose() {
+    return santa ? MK.Santa.sample(lastClock - santa.start, W, H, santa.reducedMotion) : null;
+  }
+  function drawSantaFinale(g) {
+    if (!santa || !endCard) return;
+    const elapsed = lastClock - santa.start, pose = santaPose();
+    if (elapsed < 0) return;
+    const reveal = U.clamp(pose.revealX, 0, W);
+    // The reveal uses the SAME geometry as the sleigh, even after a resize.
+    if (reveal > 0) {
+      g.save(); g.beginPath(); g.rect(0, 0, reveal, H); g.clip();
+      g.drawImage(endCard, 0, 0); g.restore();
+    }
+    if (pose.visible && !santa.reducedMotion) {
+      const rng = U.mulberry32(0xdec25);
+      for (let i = 0; i < 54; i++) {
+        const age = (elapsed * .85 + rng()) % 1;
+        const x = pose.revealX - age * 52 * pose.scale;
+        const y = pose.y + 2 * pose.scale + age * 20 * pose.scale + Math.sin(age * 8 + i) * 3 * pose.scale;
+        if (x < 0 || x > W) continue;
+        g.globalAlpha = (1 - age) * .85;
+        px(g, x, y, 1, 1, i % 3 ? '#ffe1a0' : '#fff7df');
+        if (i % 9 === 0) {
+          px(g, x - 1, y, 3, 1, '#ffe1a0'); px(g, x, y - 1, 1, 3, '#fff3c7');
+        }
+      }
+      g.globalAlpha = 1;
+    }
+    MK.Santa.draw(g, elapsed, W, H, santa.reducedMotion);
+  }
+
   const api = {
     resize(cssW, cssH) {
       S = U.clamp(Math.round(cssH / 190), 2, 10);
@@ -182,13 +231,25 @@ MK.Sky = (function () {
       lctx = U.ctxOf(live, false);
       rnd = U.mulberry32(0x5217);
       bake();
+      bakeEndCard(); // preserve flight time, reveal position and the once-only voice cue
     },
 
     reset() {
       shells.length = 0;
       sparks.length = 0;
       textPending = [];
+      santa = null; endCard = null; endBounds = null; lastClock = 0;
+      MK.Audio.stopSanta();
     },
+
+    santaFinale(text, start, opts = {}) {
+      MK.Audio.stopSanta();
+      textPending = []; // no older text rockets may write ahead of the sleigh
+      santa = {text, start, reducedMotion: !!opts.reducedMotion, soundCued: false};
+      bakeEndCard();
+    },
+    get santaActive() { return !!santa && !santaPose().complete; },
+    get santaDone() { return !!santa && santaPose().complete; },
 
     /** schedule the word, written left to right by successive shells */
     writeText(text, delay) {
@@ -221,6 +282,14 @@ MK.Sky = (function () {
     },
 
     update(dt, clock) {
+      lastClock = clock;
+      if (santa) {
+        const pose = santaPose();
+        if (pose.entered && !pose.complete && !santa.soundCued) {
+          santa.soundCued = true;
+          MK.Audio.santaHoHoHo();
+        }
+      }
       // due text shells
       for (let i = textPending.length - 1; i >= 0; i--) {
         if (clock >= textPending[i].at) {
@@ -284,9 +353,16 @@ MK.Sky = (function () {
       }
     },
 
-    get busy() { return shells.length + sparks.length + textPending.length; },
+    get busy() { return shells.length + sparks.length + textPending.length + (api.santaActive ? 1 : 0); },
 
-    get sceneInfo() { return {theme:'noel',snowflakes:snow.length}; },
+    get sceneInfo() {
+      const p = santaPose();
+      return {theme:'noel',snowflakes:snow.length,clock:lastClock,
+        santa: p ? {active: !p.complete, visible: p.visible, progress: p.progress,
+          revealed: U.clamp((p.revealX - endBounds.left) / endBounds.width, 0, 1),
+          complete:p.complete, soundCued:santa.soundCued, tailX:p.revealX / W,
+          textLeft:endBounds.left / W, textRight:endBounds.right / W} : null};
+    },
 
     draw(ctx, t, alpha, opts={}) {
       if (alpha <= 0.005) return;
@@ -320,6 +396,8 @@ MK.Sky = (function () {
         if (p.size > 2) px(g, p.x, p.y, 1, 1, '#ffffff');
       }
       g.globalAlpha = 1;
+
+      drawSantaFinale(g);
 
       ctx.save();
       ctx.globalAlpha = alpha;

@@ -6,7 +6,7 @@ const path = require('node:path');
 const ROOT = path.resolve(__dirname, '..');
 const TYPES = {'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8',
   '.css':'text/css; charset=utf-8','.png':'image/png','.jpg':'image/jpeg',
-  '.svg':'image/svg+xml','.json':'application/json; charset=utf-8'};
+  '.svg':'image/svg+xml','.json':'application/json; charset=utf-8','.wav':'audio/wav'};
 function problem(status, message) { return Object.assign(new Error(message), {status}); }
 function json(res, code, body) {
   res.writeHead(code, {'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});
@@ -25,7 +25,7 @@ async function createServer(options={}) {
       if(pathname==='/') pathname='/index.html';
       // Explicit public files only. Tooling, logs and configuration stay private.
       const publicFile=pathname==='/index.html' ||
-        /^\/(?:css|js|assets)\/[a-zA-Z0-9_./-]+\.(?:js|css|json|png|jpg|svg)$/.test(pathname);
+        /^\/(?:css|js|assets)\/[a-zA-Z0-9_./-]+\.(?:js|css|json|png|jpg|svg|wav)$/.test(pathname);
       if(!publicFile || pathname.split('/').some(p=>p.startsWith('.') || p.includes('\\'))) throw problem(404,'Không tìm thấy trang.');
       const file=path.resolve(root,'.'+pathname);
       const real=await fs.realpath(file);

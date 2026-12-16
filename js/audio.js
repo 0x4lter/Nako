@@ -1,12 +1,14 @@
 /* ============================================================
-   audio.js - tiny WebAudio chiptune synth (no assets, no deps)
-   Everything is generated: typing blips, wand chimes, whooshes.
+   audio.js - WebAudio chiptunes plus the bundled Santa voice.
+   One master bus controls every sound, including an in-progress laugh.
    ============================================================ */
 window.MK = window.MK || {};
 
 MK.Audio = (function () {
   'use strict';
   let ac = null, master = null, enabled = true, ready = false;
+  let santaBuffer = null, santaLoading = null, santaSource = null;
+  let santaGeneration = 0, santaPlays = 0;
 
   function init() {
     if (ready) return;
@@ -15,12 +17,49 @@ MK.Audio = (function () {
     try {
       ac = new AC();
       master = ac.createGain();
-      master.gain.value = 0.22;
+      master.gain.value = enabled ? 0.22 : 0;
       master.connect(ac.destination);
       ready = true;
+      loadSanta().catch(() => {});
     } catch (e) { enabled = false; }
   }
   function resume() { if (ac && ac.state === 'suspended') ac.resume(); }
+
+  function loadSanta() {
+    if (santaBuffer) return Promise.resolve(santaBuffer);
+    if (santaLoading) return santaLoading;
+    if (!ac || !MK.ASSETS.santaVoice) return Promise.resolve(null);
+    const encoded = MK.ASSETS.santaVoice.split(',')[1].replace(/\s/g, '');
+    const raw = atob(encoded), bytes = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+    santaLoading = ac.decodeAudioData(bytes.buffer).then(buffer => {
+      santaBuffer = buffer; return buffer;
+    }).catch(error => { santaLoading = null; throw error; });
+    return santaLoading;
+  }
+  function stopSanta() {
+    santaGeneration++; // also cancels a decode that has not finished yet
+    if (santaSource) { try { santaSource.stop(); } catch (_) {} santaSource = null; }
+  }
+  async function santaHoHoHo() {
+    if (!enabled) return false;
+    init(); if (!ready) return false; resume();
+    stopSanta(); const generation = santaGeneration;
+    try {
+      const buffer = await loadSanta();
+      if (!buffer || generation !== santaGeneration || !enabled) return false;
+      const source = ac.createBufferSource(), gain = ac.createGain();
+      source.buffer = buffer; source.playbackRate.value = .90;
+      gain.gain.value = 2.3; // voice stays audible without louder firework booms
+      source.connect(gain); gain.connect(master);
+      santaSource = source; santaPlays++;
+      source.onended = () => {
+        source.disconnect(); gain.disconnect();
+        if (santaSource === source) santaSource = null;
+      };
+      source.start(); return true;
+    } catch (_) { return false; }
+  }
 
   function tone(opt) {
     if (!enabled) { return; }
@@ -66,8 +105,21 @@ MK.Audio = (function () {
   const api = {
     unlock() { init(); resume(); },
     get enabled() { return enabled; },
-    setEnabled(v) { enabled = !!v; if (enabled) { init(); resume(); } },
+    setEnabled(v) {
+      enabled = !!v;
+      if (enabled) { init(); resume(); }
+      else stopSanta();
+      if (master) {
+        master.gain.cancelScheduledValues(ac.currentTime);
+        master.gain.setTargetAtTime(enabled ? .22 : 0, ac.currentTime, .012);
+      }
+    },
     toggle() { api.setEnabled(!enabled); return enabled; },
+    santaHoHoHo, stopSanta,
+    get santaInfo() {
+      return {loaded: !!santaBuffer, playing: !!santaSource, plays: santaPlays,
+        duration: santaBuffer ? santaBuffer.duration / .9 : 0};
+    },
 
     type() { tone({ type: 'square', f0: 620 + Math.random() * 160, f1: 480, dur: 0.045, gain: 0.10 }); },
     key() { tone({ type: 'triangle', f0: 880, f1: 1240, dur: 0.07, gain: 0.16 }); },

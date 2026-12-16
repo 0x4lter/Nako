@@ -318,7 +318,8 @@ window.MK = window.MK || {};
       state.skyClock += dt;
       MK.Sky.update(dt, state.skyClock);
       state.ambientT -= dt;
-      if (state.ambientT <= 0) { MK.Sky.ambient(); state.ambientT = 0.75 + Math.random() * 1.1; }
+      // Give Santa's voice a clear foreground; fireworks resume after his pass.
+      if (state.ambientT <= 0 && !MK.Sky.santaActive) { MK.Sky.ambient(); state.ambientT = 1.4 + Math.random() * 1.3; }
     }
     if (state.parts) {
       if (state.parts.pointer.r > 0 && now - (state.lastMove || 0) > 900) {
@@ -351,6 +352,16 @@ window.MK = window.MK || {};
   function guard(id) { if (id !== state.runId) throw ABORT; }
 
   async function step(id, ms) { await wait(ms); guard(id); }
+
+  function until(id, condition) {
+    return new Promise((resolve, reject) => {
+      (function check() {
+        if (id !== state.runId) return reject(ABORT);
+        if (condition()) return resolve();
+        requestAnimationFrame(check);
+      })();
+    });
+  }
 
   async function speak(id, text, opts) {
     opts = Object.assign({ name: '✧ USAGI PHÁP SƯ ✧' }, opts || {});
@@ -679,10 +690,12 @@ window.MK = window.MK || {};
     const cTo = winX - state.chibiScale * 42;
     K.setClip('walk');
     state.chibi.setClip('walk');
-    await tween(id, 3000, p => {
-      const e = U.ease.inOutCubic(p);
+    const walkMs = U.clamp(Math.abs(cTo - cFrom) / state.chibiScale / 70 * 1000, 2600, 5000);
+    await tween(id, walkMs, p => {
+      const e = MK.Gait.travel(p);
       K.x = U.lerp(kFrom, kTo, e);
-      state.chibi.x = U.lerp(cFrom, cTo, e);
+      const x = U.lerp(cFrom, cTo, e);
+      state.chibi.moveTo(x, Math.abs(cTo - x));
     });
     guard(id);
     K.setClip('idle');
@@ -703,15 +716,17 @@ window.MK = window.MK || {};
     guard(id);
     state.skyFade = 1;
 
-    /* --- fireworks close the original stage-one show --- */
+    /* --- Santa writes the curtain call in the wake of his sleigh --- */
     MK.Audio.fanfare();
-    MK.Sky.writeText('THE END', state.skyClock + 1.1);
-    await step(id, 1000);
-    MK.Sky.ambient();
+    MK.Sky.santaFinale('THE END', state.skyClock + .35, {reducedMotion: state.reduced});
+    // Use scene time rather than a timeout: a slow/background tab cannot let
+    // the credits hide the last letters or cut Santa's flight short.
+    await until(id, () => MK.Sky.santaDone);
+    guard(id);
     state.encoreDone = true;
     document.body.classList.add('ended');
 
-    await step(id, 4200);
+    await step(id, 1900); // leave the complete word readable before the credit roll
     await rollCredits(id);
     guard(id);
     await step(id, 700);
@@ -1260,6 +1275,9 @@ window.MK = window.MK || {};
     after: !!document.getElementById('aftercredit').classList.contains('in'),
     chibi: state.chibi ? +state.chibi.alpha.toFixed(2) : null,
     chibiClip: state.chibi ? state.chibi.clipName : null,
+    gait: state.chibi && state.chibi.clipName === 'walk' ? state.chibi.gaitInfo() : null,
+    santa: MK.Sky.sceneInfo.santa,
+    santaAudio: MK.Audio.santaInfo,
     sky: +state.skyFade.toFixed(2),
     degraded: state.degraded,
   });

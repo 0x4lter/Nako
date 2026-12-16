@@ -10,6 +10,7 @@
     "start": "node tools/serve.js",
     "test": "node --test tools/test-stage1.js",
     "test:browser": "node tools/test-stage1-browser.js",
+    "test:motion": "node tools/test-motion-browser.js",
     "test:shots": "node tools/shot.js"
   }
 }

@@ -17,7 +17,7 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
     await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
     const base='http://127.0.0.1:'+server.address().port;
     const profile=path.join(temp,'profile');
-    browser=spawn(EDGE,['--headless=new','--no-first-run','--no-default-browser-check','--remote-debugging-port=0','--user-data-dir='+profile,'--window-size=1440,900','--mute-audio','about:blank'],{stdio:'ignore',windowsHide:true});
+    browser=spawn(EDGE,['--headless=new','--no-first-run','--no-default-browser-check','--autoplay-policy=no-user-gesture-required','--remote-debugging-port=0','--user-data-dir='+profile,'--window-size=1440,900','--mute-audio','about:blank'],{stdio:'ignore',windowsHide:true});
     let port;
     for(let i=0;i<80;i++){try{port=Number((await fs.readFile(path.join(profile,'DevToolsActivePort'),'utf8')).split('\n')[0]);if(port)break;}catch{}await sleep(150);}
     assert.ok(port,'Edge started');
@@ -63,13 +63,23 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
     await fs.writeFile(path.join(ROOT,'.shots/tranlynhh-chibi-idle.png'),Buffer.from(sprite.split(',')[1],'base64'));
     if(process.argv.includes('--story')) {
       // Follow actual runtime phases; clicking only advances dialogue, never changes show state.
-      const seen=new Set(), end=Date.now()+175000;
+      const seen=new Set(), santaSeen=new Set(), walkFrames=[],end=Date.now()+220000;
+      const voiceStart=await evalJS(`MK.Audio.santaInfo.plays`);
       while(Date.now()<end) {
         const s=await evalJS(`__mkdebug()`);
         const key=s.after?'after':s.credits?'credits':s.chibi>.95?s.chibiClip:s.phase;
         if(key&&!seen.has(key)) {
           seen.add(key);
           if(['fall','assemble','conjure','hold','walk','credits','after'].includes(key)) await shot('tranlynhh-'+key);
+        }
+        if(s.gait&&s.gait.blend>.5&&walkFrames.length<8&&Date.now()-(walkFrames.at(-1)?.at||0)>240) {
+          walkFrames.push({at:Date.now(),phase:s.gait.phase});await shot('chibi-walk-live-'+walkFrames.length);
+        }
+        if(s.santa) {
+          if(s.santa.visible&&s.santa.progress>.29&&!santaSeen.has('entered')) {santaSeen.add('entered');await shot('santa-live-entered');}
+          if(s.santa.revealed>.25&&s.santa.revealed<.75&&!santaSeen.has('writing')) {santaSeen.add('writing');await shot('santa-live-writing');}
+          if(s.santa.complete&&!santaSeen.has('complete')) {santaSeen.add('complete');assert.equal(s.santa.revealed,1);assert.equal(s.credits,false,'credits wait until Santa has left');await shot('santa-live-complete');}
+          if(s.credits)assert.equal(s.santa.complete,true,'no credit roll interrupts the flight');
         }
         if(s.after)break;
         await evalJS(`document.querySelector('#dialogue.show')?.click()`);
@@ -78,9 +88,12 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
       assert.ok(seen.has('fall')&&seen.has('assemble'),'letters morph into the new silhouette');
       assert.ok(seen.has('conjure')&&seen.has('hold')&&seen.has('walk'),'new bouquet and walking art execute');
       assert.ok(seen.has('credits')&&seen.has('after'),'show completes at credits and final card');
+      assert.deepEqual([...santaSeen],['entered','writing','complete'],'actual ending follows Santa, partial text, full word');
+      assert.ok(walkFrames.length>=4,'multiple continuous walking phases execute');
+      assert.equal(await evalJS(`MK.Audio.santaInfo.plays`),voiceStart+1,'exactly one real voice in the full show');
       const creditMatches=await evalJS(`document.getElementById('cr-face-thu').src===MK.Chibi.sprite.toDataURL('image/png')`);
       assert.equal(creditMatches,true,'credit image comes from the new chibi too');
-      console.log('PASS full story: letter morph → matching chibi → bouquet → walking → credits.');
+      console.log('PASS full story: letter morph → matching chibi → bouquet → rigged walk → Santa + one ho-ho-ho → trailing THE END → credits.');
       assert.equal(await evalJS(`MK.Sky.sceneInfo.snowflakes`),65);
     }
     await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});

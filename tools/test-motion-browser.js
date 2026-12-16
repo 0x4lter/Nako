@@ -1,0 +1,84 @@
+/* Real-Edge regression: rig rendering, Santa reveal, WAV decoding and mute. */
+'use strict';
+const {spawn}=require('node:child_process');
+const fs=require('node:fs/promises'),path=require('node:path'),assert=require('node:assert/strict');
+const {createServer}=require('./serve');
+const ROOT=path.resolve(__dirname,'..'),TEST=path.join(ROOT,'.test-data'),SHOTS=path.join(ROOT,'.shots');
+const EDGE=process.env.EDGE_PATH||'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
+const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+(async()=>{
+  await fs.mkdir(TEST,{recursive:true});await fs.mkdir(SHOTS,{recursive:true});
+  const temp=await fs.mkdtemp(path.join(TEST,'motion-browser-'));let browser,ws,server;
+  try {
+    server=await createServer();await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+    const base='http://127.0.0.1:'+server.address().port,profile=path.join(temp,'profile');
+    browser=spawn(EDGE,['--headless=new','--no-first-run','--no-default-browser-check','--autoplay-policy=no-user-gesture-required',
+      '--remote-debugging-port=0','--user-data-dir='+profile,'--window-size=1440,900','about:blank'],{stdio:'ignore',windowsHide:true});
+    let port;
+    for(let i=0;i<100;i++){try{port=Number((await fs.readFile(path.join(profile,'DevToolsActivePort'),'utf8')).split('\n')[0]);if(port)break;}catch{}await sleep(100);}
+    assert.ok(port,'Edge starts');
+    const pages=await(await fetch(`http://127.0.0.1:${port}/json/list`)).json();
+    ws=new WebSocket(pages.find(p=>p.type==='page').webSocketDebuggerUrl);await new Promise(resolve=>ws.addEventListener('open',resolve,{once:true}));
+    let id=0;const pending=new Map(),errors=[];
+    ws.addEventListener('message',event=>{const msg=JSON.parse(event.data);if(msg.id&&pending.has(msg.id)){const p=pending.get(msg.id);pending.delete(msg.id);clearTimeout(p.timer);msg.error?p.reject(new Error(JSON.stringify(msg.error))):p.resolve(msg.result);}if(msg.method==='Runtime.exceptionThrown')errors.push(msg.params.exceptionDetails.exception?.description||msg.params.exceptionDetails.text);});
+    const send=(method,params={})=>new Promise((resolve,reject)=>{const n=++id,timer=setTimeout(()=>{pending.delete(n);reject(new Error('CDP timeout '+method));},25000);pending.set(n,{resolve,reject,timer});ws.send(JSON.stringify({id:n,method,params}));});
+    const js=async expression=>{const r=await send('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});if(r.exceptionDetails)throw new Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result.value;};
+    const wait=async expression=>{for(let i=0;i<150;i++){if(await js(expression))return;await sleep(100);}throw new Error('Timeout '+expression);};
+    const png=async(name,code)=>{const uri=await js(code);await fs.writeFile(path.join(SHOTS,name+'.png'),Buffer.from(uri.split(',')[1],'base64'));};
+    await send('Page.enable');await send('Runtime.enable');
+    await send('Emulation.setDeviceMetricsOverride',{width:1440,height:900,deviceScaleFactor:1,mobile:false});
+    await send('Page.navigate',{url:base+'/'});await wait(`!!window.MK?.Chibi?.sprite`);
+    await js(`MK.Audio.unlock()`);await wait(`MK.Audio.santaInfo.loaded`);
+    const restDiff=await js(`(async()=>{const w=MK.Chibi.W,h=MK.Chibi.H,c=document.createElement('canvas'),d=document.createElement('canvas');c.width=d.width=w;c.height=d.height=h;const a=new MK.Chibi.Actor();a.scale=1;a.alpha=1;a.x=w/2;a.y=h;a.setClip('walk');a.draw(c.getContext('2d'));const im=await MK.U.loadImage(MK.ASSETS.chibi),f=MK.CHIBI_FRAMES.frames.bouquet;d.getContext('2d').drawImage(im,f.x,f.y,w,h,0,0,w,h);const x=c.getContext('2d').getImageData(0,0,w,h).data,y=d.getContext('2d').getImageData(0,0,w,h).data;let diff=0;for(let i=0;i<x.length;i++)if(x[i]!==y[i])diff++;return diff;})()`);
+    assert.equal(restDiff,0,'rig start/stop is pixel-identical to the bouquet, with no pose pop');
+    const direct=await fetch(base+'/assets/audio/santa-ho-ho-ho.wav');
+    assert.equal(direct.headers.get('content-type'),'audio/wav');
+    assert.deepEqual(Buffer.from(await direct.arrayBuffer()),await fs.readFile(path.join(ROOT,'assets/audio/santa-ho-ho-ho.wav')));
+    await png('chibi-walk-cycle',`(()=>{const c=document.createElement('canvas');c.width=1440;c.height=580;const g=c.getContext('2d');g.fillStyle='#130c24';g.fillRect(0,0,c.width,c.height);g.fillStyle='#d0b187';g.font='22px monospace';g.fillText('Distance-driven walk / one face + bouquet / planted feet',36,48);g.fillStyle='#4a3b55';g.fillRect(20,476,1400,1);for(let i=0;i<8;i++){const a=new MK.Chibi.Actor();a.alpha=1;a.scale=1.4;a.x=90+i*180;a.y=480;a.setClip('walk');a.walkDistance=i*6;a.walkBlend=1;a.draw(g);g.fillStyle='#d0b187';g.font='17px monospace';g.fillText(''+(i+1),a.x-5,520);}return c.toDataURL();})()`);
+    // Same face/flowers at all phases. Native canvas pixels, not generated art.
+    assert.equal(await js(`(()=>{const a=new MK.Chibi.Actor();a.setClip('walk');a.moveTo(90,100);const p=JSON.stringify(a.gaitInfo());for(let i=0;i<120;i++)a.update(1/30);return p===JSON.stringify(a.gaitInfo());})()`),true);
+    const voice=await js(`MK.Audio.santaHoHoHo()`);assert.equal(voice,true);
+    assert.equal(await js(`MK.Audio.santaInfo.playing`),true);
+    await js(`MK.Audio.setEnabled(false)`);assert.equal(await js(`MK.Audio.santaInfo.playing`),false);
+    assert.equal(await js(`MK.Audio.santaHoHoHo()`),false,'mute blocks a new voice too');
+    await js(`MK.Audio.setEnabled(true);MK.Sky.reset();MK.Sky.resize(1440,900);MK.Sky.santaFinale('THE END',0);`);
+    const plays=await js(`MK.Audio.santaInfo.plays`);
+    const frame=async(name,time)=>{
+      await js(`MK.Sky.update(0,${time})`);
+      const info=await js(`MK.Sky.sceneInfo.santa`);
+      assert.ok(info.revealed===0||info.tailX>info.textLeft);
+      if(info.tailX>=info.textRight)assert.equal(info.revealed,1);
+      await png(name,`(()=>{const c=document.createElement('canvas');c.width=innerWidth;c.height=innerHeight;MK.Sky.draw(c.getContext('2d'),${time},1);return c.toDataURL();})()`);
+      return info;
+    };
+    assert.equal((await frame('santa-desktop-enter',2.9)).revealed,0);
+    const mid=await frame('santa-desktop-writing',5.7);assert.ok(mid.revealed>0&&mid.revealed<1);
+    await wait(`MK.Audio.santaInfo.plays===${plays+1}`);
+    await frame('santa-desktop-pass',7.3);
+    const end=await frame('santa-desktop-complete',9.4);assert.equal(end.revealed,1);assert.equal(end.complete,true);
+    assert.equal(await js(`MK.Audio.santaInfo.plays`),plays+1);
+    await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+    await js(`MK.Sky.resize(390,844)`);assert.equal(await js(`MK.Sky.sceneInfo.santa.progress`),1);
+    await frame('santa-mobile-complete',9.4);
+    assert.equal(await js(`MK.Audio.santaInfo.plays`),plays+1,'resize never repeats the voice');
+    await js(`MK.Sky.reset();MK.Sky.santaFinale('THE END',0,{reducedMotion:true})`);
+    await frame('santa-mobile-pass',5.7);
+    await wait(`MK.Audio.santaInfo.plays===${plays+2}`);
+    await js(`MK.Sky.reset()`);assert.equal(await js(`MK.Audio.santaInfo.playing`),false);
+    assert.equal(await js(`MK.Sky.sceneInfo.santa`),null);
+    const rendered=await js(`(async()=>{const raw=Uint8Array.from(atob(MK.ASSETS.santaVoice.split(',')[1].replace(/\\s/g,'')),c=>c.charCodeAt(0));const off=new OfflineAudioContext(1,22050*4,22050),buf=await off.decodeAudioData(raw.buffer);const src=off.createBufferSource(),gain=off.createGain();src.buffer=buf;src.playbackRate.value=.9;gain.gain.value=.22*2.3;src.connect(gain);gain.connect(off.destination);src.start();const out=await off.startRendering(),d=out.getChannelData(0);let power=0,peak=0;for(const x of d){power+=x*x;peak=Math.max(peak,Math.abs(x));}return {duration:buf.duration,channels:buf.numberOfChannels,rms:Math.sqrt(power/d.length),peak};})()`);
+    assert.equal(rendered.channels,1);assert.ok(rendered.rms>.005&&rendered.peak>.1&&rendered.peak<1);
+    // File-open delivery also works: all sounds and sprite textures are embedded.
+    await send('Page.navigate',{url:'file:///'+ROOT.replace(/\\/g,'/')+'/index.html'});
+    await wait(`!!window.MK?.Chibi?.sprite`);await js(`MK.Audio.unlock()`);await wait(`MK.Audio.santaInfo.loaded`);
+    assert.equal(await js(`MK.Audio.santaHoHoHo()`),true);await js(`MK.Audio.stopSanta()`);
+    assert.deepEqual(errors,[]);
+    await fs.writeFile(path.join(SHOTS,'motion-browser-report.json'),JSON.stringify({passed:true,rendered,desktop:mid,complete:end,voiceCuesPerFlight:1,viewports:[[1440,900],[390,844]],fileOpen:true},null,2));
+    console.log('PASS motion: planted-foot rig; Santa + trailing THE END; real WAV decode/output; mute, reset, replay, resize; desktop, mobile, file://.');
+    await send('Browser.close').catch(()=>{});
+  } finally {
+    if(ws)ws.close();if(browser)browser.kill();if(server)await new Promise(resolve=>{server.close(resolve);server.closeAllConnections();});
+    const relative=path.relative(TEST,path.resolve(temp));assert.ok(relative&&!relative.startsWith('..')&&!path.isAbsolute(relative));
+    await fs.rm(temp,{recursive:true,force:true,maxRetries:10,retryDelay:300});
+  }
+})().catch(error=>{console.error(error);process.exitCode=1;});

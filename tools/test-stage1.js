@@ -22,7 +22,8 @@ test('stage-one Trần Linh edition', async t => {
     const html = text('index.html'), main = text('js/main.js');
     assert.doesNotMatch(html, /birthday\.css|birthday\.js|birthday-space|birthday-sky|site-config|wish-api|id="birthday"|btn-birthday/i);
     assert.doesNotMatch(main, /MK\.Birthday|HAPPY BIRTHDAY|chapter.*birthday/i);
-    assert.match(main, /writeText\('THE END'/);
+    assert.match(main, /santaFinale\('THE END'/);
+    assert.match(main, /until\(id, \(\) => MK\.Sky\.santaDone\)/);
     assert.match(main, /rollCredits\(id\)/);
   });
   await t.test('uses the princess title, Noel occasion and royal voice throughout the show', () => {
@@ -78,7 +79,8 @@ test('stage-one Trần Linh edition', async t => {
     assert.deepEqual(Buffer.from(context.MK.ASSETS.chibi.split(',')[1], 'base64'), fs.readFileSync(path.join(ROOT, 'assets/chibi-frames.png')));
     assert.deepEqual(JSON.parse(JSON.stringify(context.MK.CHIBI_FRAMES)), JSON.parse(text('assets/chibi-frames.json')));
     assert.doesNotMatch(text('js/chibi.js'), /patchBouquet|idle3|idle4/);
-    assert.match(text('js/chibi.js'), /frames: \['walk0','walk1'\]/);
+    assert.match(text('js/chibi.js'), /frames: \['bouquet'\].*rig: true/);
+    assert.doesNotMatch(text('js/chibi.js'), /frames: \['walk0','walk1'\]/);
   });
   await t.test('Christmas decorations fit narrow and wide native canvases', () => {
     const context = {}; context.window = context;
@@ -112,5 +114,114 @@ test('stage-one Trần Linh edition', async t => {
     const render=t=>{const result=[],g={fillRect(...args){result.push([...args,this.globalAlpha]);}};noel.drawSnow(g,t,snow,300,190,true);return result;};
     assert.deepEqual(render(0),render(120),'reduced-motion snow stays in place');
     for(const fps of [30,60,120])assert.deepEqual(noel.sampleSnow(snow[0],fps/fps,300,190),noel.sampleSnow(snow[0],1,300,190));
+  });
+});
+
+function motionContext() {
+  const context = {}; context.window = context;
+  for (const file of ['js/util.js','js/gait.js','js/santa.js']) vm.runInNewContext(text(file),context);
+  return context;
+}
+test('continuous distance-driven walking', async t => {
+  const c = motionContext(), gait = c.MK.Gait;
+  await t.test('leg lengths, heel strikes and swing clearance are anatomically stable', () => {
+    for(let i=0;i<480;i++) {
+      const p=gait.sample(i/10);
+      assert.ok(p.bob>=0&&p.bob<=2.4);
+      for(const leg of p.legs) {
+        assert.ok(Math.abs(Math.hypot(leg.knee.x-leg.hip.x,leg.knee.y-leg.hip.y)-gait.THIGH)<1e-6);
+        assert.ok(Math.abs(Math.hypot(leg.knee.x-leg.ankle.x,leg.knee.y-leg.ankle.y)-gait.SHIN)<1e-6);
+        assert.ok(leg.lift>=0&&leg.lift<=9);
+        if(leg.planted)assert.ok(Math.abs(leg.ankle.y+p.bob-205)<1e-8);
+      }
+    }
+    for(const d of [2,8,15,22]) {
+      const a=gait.sample(d).legs[0],b=gait.sample(d+.05).legs[0];
+      assert.ok(Math.abs((d+a.ankle.x)-(d+.05+b.ankle.x))<1e-8,'planted foot stays at the same world X');
+    }
+  });
+  await t.test('smooth, monotonic root motion and identical pose at 30/60/120 FPS', () => {
+    let previous=-1;
+    for(let i=0;i<=1000;i++){const p=gait.travel(i/1000);assert.ok(p>=previous&&p<=1);previous=p;}
+    assert.equal(gait.travel(0),0);assert.equal(gait.travel(1),1);
+    assert.ok(gait.travel(.0001)<1e-6,'starts without a velocity jump');
+    const pose=distance=>JSON.stringify(gait.sample(distance));
+    for(const fps of [30,60,120]) {
+      let distance=0,previous=0;
+      for(let i=0;i<=fps*4;i++) {const x=gait.travel(i/(fps*4))*240;distance+=x-previous;previous=x;}
+      assert.equal(pose(distance),pose(240));
+    }
+    assert.equal(gait.sample(0,0).bob,0);
+    for(const leg of gait.sample(100,0).legs)assert.equal(leg.ankle.y,205,'start/stop returns to the standing baseline');
+  });
+  await t.test('actor stops cycling when its position stops; flowers never disappear', async () => {
+    vm.runInNewContext(text('js/assets.data.js'),c);
+    c.MK.U.loadImage=async()=>({width:c.MK.CHIBI_FRAMES.width,height:c.MK.CHIBI_FRAMES.height});
+    c.MK.U.makeCanvas=()=>({getContext:()=>({drawImage(){}})});
+    vm.runInNewContext(text('js/chibi.js'),c);await c.MK.Chibi.build();
+    const actor=new c.MK.Chibi.Actor();actor.setClip('walk');actor.moveTo(80,80);
+    const pose=JSON.stringify(actor.gaitInfo());
+    for(let i=0;i<240;i++)actor.update(1/60);
+    assert.equal(JSON.stringify(actor.gaitInfo()),pose,'no stationary treadmill walk');
+    assert.equal(actor.frame,0,'no head-changing pose flips');
+  });
+});
+
+test('Santa flight, trailing text and audio are synchronised', async t => {
+  await t.test('crosses both edges and text always follows behind the sleigh', () => {
+    const c=motionContext();
+    for(const [w,h] of [[80,211],[98,211],[288,180],[384,216]]) {
+      let previous=-Infinity;
+      for(let i=0;i<=200;i++) {
+        const p=c.MK.Santa.sample(c.MK.Santa.DURATION*i/200,w,h);
+        assert.ok(p.x>=previous);previous=p.x;
+        assert.ok(p.revealX<p.x,'the word is behind the rear of the sleigh, not ahead of the deer');
+        assert.ok(p.y-51*p.scale>0&&p.y+15*p.scale<h*.8,'flight stays above the castle');
+      }
+      assert.equal(c.MK.Santa.sample(-1,w,h).visible,false);
+      const end=c.MK.Santa.sample(c.MK.Santa.DURATION,w,h);
+      assert.equal(end.visible,false);assert.equal(end.complete,true);assert.ok(end.revealX>w);
+      const steady=c.MK.Santa.sample(3,w,h,true);assert.equal(steady.y,h*.35);
+      for(const fps of [30,60,120])assert.deepEqual(c.MK.Santa.sample(fps*3/fps,w,h),c.MK.Santa.sample(3,w,h));
+    }
+  });
+  await t.test('sky cues voice once, retains reveal through resize and clears it on replay', () => {
+    const c=motionContext();let voice=0,stops=0;
+    const noop=()=>{},gradient={addColorStop:noop};
+    const g=new Proxy({createLinearGradient:()=>gradient,createRadialGradient:()=>gradient,
+      measureText:s=>({width:s.length*6})},{get:(obj,key)=>key in obj?obj[key]:noop,set:(obj,key,v)=>(obj[key]=v,true)});
+    c.MK.U.makeCanvas=()=>({getContext:()=>g});
+    c.MK.Mosaic={FONT_STACK:'monospace'};
+    c.MK.Audio={stopSanta(){stops++;},santaHoHoHo(){voice++;},boom:noop};
+    vm.runInNewContext(text('js/noel.js'),c);vm.runInNewContext(text('js/sky.js'),c);
+    const sky=c.MK.Sky;sky.resize(1440,900);sky.santaFinale('THE END',1);
+    sky.update(.01,.9);assert.equal(sky.sceneInfo.santa.revealed,0);assert.equal(voice,0);
+    for(let i=0;i<=600;i++) {
+      sky.update(1/60,1+i/60);
+      const s=sky.sceneInfo.santa;
+      if(s.tailX<=s.textLeft)assert.equal(s.revealed,0);
+      if(s.tailX>=s.textRight)assert.equal(s.revealed,1);
+    }
+    assert.equal(voice,1);assert.equal(sky.santaDone,true);assert.equal(sky.sceneInfo.santa.revealed,1);
+    sky.resize(390,844);assert.equal(sky.sceneInfo.santa.revealed,1);assert.equal(voice,1);
+    sky.reset();assert.equal(sky.sceneInfo.santa,null);assert.ok(stops>=2);
+    sky.santaFinale('THE END',20,{reducedMotion:true});sky.update(.1,25);sky.update(.1,25.1);
+    assert.equal(voice,2,'a replay gets exactly one new laugh');
+    sky.resize(1440,900);sky.update(.1,25.2);assert.equal(voice,2,'resize never repeats the laugh');
+  });
+  await t.test('bundles a real, audible three-ho WAV for GitHub Pages and file://', () => {
+    const b=fs.readFileSync(path.join(ROOT,'assets/audio/santa-ho-ho-ho.wav'));
+    assert.equal(b.toString('ascii',0,4),'RIFF');assert.equal(b.toString('ascii',8,12),'WAVE');
+    let rate=0,offset=0,length=0;
+    for(let p=12;p+8<b.length;){const type=b.toString('ascii',p,p+4),n=b.readUInt32LE(p+4);if(type==='fmt '){assert.equal(b.readUInt16LE(p+8),1);assert.equal(b.readUInt16LE(p+10),1);rate=b.readUInt32LE(p+12);assert.equal(b.readUInt16LE(p+22),16);}if(type==='data'){offset=p+8;length=n;}p+=8+n+(n%2);}
+    assert.equal(rate,22050);assert.ok(length/(2*rate)>1.5&&length/(2*rate)<5);
+    let peak=0,energy=0;
+    for(let i=0;i<length;i+=2){const x=b.readInt16LE(offset+i);peak=Math.max(peak,Math.abs(x));energy+=x*x;}
+    assert.ok(peak>8000&&peak<32767);assert.ok(energy/length>100000,'not a silent placeholder');
+    const c={};c.window=c;vm.runInNewContext(text('js/assets.data.js'),c);
+    assert.deepEqual(Buffer.from(c.MK.ASSETS.santaVoice.split(',')[1],'base64'),b);
+    assert.match(text('js/audio.js'),/master\.gain\.setTargetAtTime\(enabled \? \.22 : 0/);
+    assert.match(text('js/audio.js'),/generation !== santaGeneration/);
+    assert.match(text('js/sky.js'),/santaHoHoHo/);
   });
 });
