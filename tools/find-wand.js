@@ -1,6 +1,6 @@
 const fs = require('fs'), path = require('path');
 const { decode } = require('./png');
-const { width: w, height: h, data } = decode(fs.readFileSync(path.join(__dirname, '../assets/kitty-src.png')));
+const { width: w, height: h, data } = decode(fs.readFileSync(path.join(__dirname, '../assets/usagi-src.png')));
 const mask = new Uint8Array(w * h);
 for (let i = 0, p = 0; i < w * h; i++, p += 4) {
   if (data[p + 3] < 128) continue;

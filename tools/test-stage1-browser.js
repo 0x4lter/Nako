@@ -1,0 +1,55 @@
+/* Browser smoke test for the public stage-one show. */
+'use strict';
+const {spawn} = require('node:child_process');
+const fs = require('node:fs/promises');
+const path = require('node:path');
+const assert = require('node:assert/strict');
+const {createServer} = require('./serve');
+const ROOT = path.resolve(__dirname, '..'), TEST = path.join(ROOT, '.test-data');
+const EDGE = process.env.EDGE_PATH || 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+(async()=>{
+  await fs.mkdir(TEST,{recursive:true});
+  const temp=await fs.mkdtemp(path.join(TEST,'stage1-browser-'));
+  let browser,ws,server;
+  try {
+    server=await createServer();
+    await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+    const base='http://127.0.0.1:'+server.address().port;
+    const profile=path.join(temp,'profile');
+    browser=spawn(EDGE,['--headless=new','--no-first-run','--no-default-browser-check','--remote-debugging-port=0','--user-data-dir='+profile,'--window-size=1440,900','--mute-audio','about:blank'],{stdio:'ignore',windowsHide:true});
+    let port;
+    for(let i=0;i<80;i++){try{port=Number((await fs.readFile(path.join(profile,'DevToolsActivePort'),'utf8')).split('\n')[0]);if(port)break;}catch{}await sleep(150);}
+    assert.ok(port,'Edge started');
+    const pages=await(await fetch(`http://127.0.0.1:${port}/json/list`)).json();
+    ws=new WebSocket(pages.find(p=>p.type==='page').webSocketDebuggerUrl);
+    await new Promise(resolve=>ws.addEventListener('open',resolve,{once:true}));
+    let id=0;const pending=new Map(),errors=[];
+    ws.addEventListener('message',event=>{const msg=JSON.parse(event.data);if(msg.id&&pending.has(msg.id)){const p=pending.get(msg.id);pending.delete(msg.id);clearTimeout(p.timer);msg.error?p.reject(new Error(JSON.stringify(msg.error))):p.resolve(msg.result);}if(msg.method==='Runtime.exceptionThrown')errors.push(msg.params.exceptionDetails.exception?.description||msg.params.exceptionDetails.text);if(msg.method==='Runtime.consoleAPICalled'&&msg.params.type==='error')errors.push(msg.params.args.map(a=>a.value||a.description).join(' '));});
+    const send=(method,params={})=>new Promise((resolve,reject)=>{const n=++id,timer=setTimeout(()=>{pending.delete(n);reject(new Error('CDP timeout '+method));},25000);pending.set(n,{resolve,reject,timer});ws.send(JSON.stringify({id:n,method,params}));});
+    const evalJS=async expression=>{const r=await send('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});if(r.exceptionDetails)throw new Error(r.exceptionDetails.text);return r.result.value;};
+    const waitFor=async(expr,timeout=30000)=>{const end=Date.now()+timeout;while(Date.now()<end){if(await evalJS(expr))return;await sleep(120);}throw new Error('Timeout '+expr);};
+    await send('Page.enable');await send('Runtime.enable');
+    await send('Page.navigate',{url:base+'/?chapter=birthday'});
+    await waitFor(`document.querySelector('.tinput') && !document.querySelector('.tinput').disabled`);
+    assert.equal(await evalJS(`document.title.includes('Trần Linh')`),true);
+    assert.equal(await evalJS(`!!document.getElementById('birthday') || !!document.getElementById('btn-birthday')`),false);
+    assert.equal(await evalJS(`document.body.textContent.includes('Minh Thư')`),false);
+    await evalJS(`(()=>{const i=document.querySelector('.tinput');i.value='Minh Thư';i.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));})()`);
+    await sleep(1400);
+    assert.equal(await evalJS(`document.body.classList.contains('playing')`),false);
+    await evalJS(`(()=>{const i=document.querySelector('.tinput');i.value='Trần Linh';i.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));})()`);
+    await waitFor(`document.body.classList.contains('playing')`);
+    await sleep(3200);
+    const state=await evalJS(`({name:document.querySelector('.dlg-name')?.textContent,frames:__mkdebug().frames,chars:__mkdebug().chars,portrait:MK.ASSETS.portrait.slice(0,23),mascot:MK.ASSETS.kitty.slice(0,22)})`);
+    assert.match(state.name,/USAGI/);assert.ok(state.frames>=90);assert.equal(state.chars,'tranlinh');
+    assert.equal(state.portrait,'data:image/jpeg;base64,');assert.equal(state.mascot,'data:image/png;base64,');
+    assert.deepEqual(errors,[]);
+    console.log('PASS stage-one browser: legacy URL stays on gate, old name rejected, Trần Linh accepted, Usagi + portrait animate.');
+    await send('Browser.close').catch(()=>{});
+  } finally {
+    if(ws)ws.close();if(browser)browser.kill();if(server)await new Promise(resolve=>{server.close(resolve);server.closeAllConnections();});
+    const relative=path.relative(TEST,path.resolve(temp));assert.ok(relative&&!relative.startsWith('..')&&!path.isAbsolute(relative));
+    await fs.rm(temp,{recursive:true,force:true,maxRetries:10,retryDelay:300});
+  }
+})().catch(error=>{console.error(error);process.exitCode=1;});

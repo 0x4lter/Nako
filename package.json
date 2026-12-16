@@ -1,25 +1,15 @@
 {
-  "name": "minh-thu-magic",
+  "name": "tran-linh-magic",
   "version": "1.0.0",
   "private": true,
-  "description": "Birthday sky and a private, persistent wish inbox",
+  "description": "A stage-one portrait magic show for Trần Linh, guided by Usagi",
   "engines": {
     "node": ">=18"
   },
   "scripts": {
     "start": "node tools/serve.js",
-    "inbox": "node tools/read-wishes.js",
-    "inbox:watch": "node tools/read-wishes.js --watch",
-    "test": "node --test tools/test-wishes.js tools/test-motion.js",
-    "test:browser": "node tools/test-birthday.js",
-    "test:frames": "node tools/test-birthday.js --frames",
-    "cloud:dev": "wrangler dev --config backend/wrangler.jsonc --local",
-    "cloud:migrate:local": "wrangler d1 migrations apply DB --config backend/wrangler.jsonc --local",
-    "cloud:migrate": "wrangler d1 migrations apply DB --config backend/wrangler.jsonc --remote",
-    "cloud:deploy": "wrangler deploy --config backend/wrangler.jsonc",
-    "test:cloud": "node tools/test-cloud.mjs"
-  },
-  "devDependencies": {
-    "wrangler": "4.145.0"
+    "test": "node --test tools/test-stage1.js",
+    "test:browser": "node tools/test-stage1-browser.js",
+    "test:shots": "node tools/shot.js"
   }
 }

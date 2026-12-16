@@ -10,8 +10,10 @@ window.MK = window.MK || {};
 
   // Portrait crop, in fractions of the source photo. Everything outside
   // is car interior; cropping puts the letters where they matter.
-  const CROP = { x: 0.155, y: 0.125, w: 0.635, h: 0.655 };
-  const AR = (CROP.w * 1170) / (CROP.h * 1560);
+  const PORTRAIT_SIZE = { w: 1079, h: 1620 };
+  // Keep Trần Linh, her blue outfit and pose; trim only the outer café edges.
+  const CROP = { x: 0.155, y: 0.225, w: 0.72, h: 0.72 };
+  const AR = (CROP.w * PORTRAIT_SIZE.w) / (CROP.h * PORTRAIT_SIZE.h);
   const ABORT = { aborted: true };
 
   const state = {
@@ -22,7 +24,7 @@ window.MK = window.MK || {};
     portraitImg: null,
     mosaic: null,
     parts: null,
-    name: 'Minh Thư',
+    name: 'Trần Linh',
     runId: 0,
     started: false,
     lastT: 0,
@@ -295,9 +297,6 @@ window.MK = window.MK || {};
     if (dt > 0.1) dt = 0.1;
     const t = now / 1000;
 
-    // The birthday chapter owns its own sky; do not render two shows at once.
-    if (MK.Birthday && MK.Birthday.active) return;
-
     if (state.started) {
       state.fpsAcc += dt; state.fpsN++;
       if (state.fpsN > 90) {
@@ -354,7 +353,7 @@ window.MK = window.MK || {};
   async function step(id, ms) { await wait(ms); guard(id); }
 
   async function speak(id, text, opts) {
-    opts = Object.assign({ name: '✧ MIU PHÁP SƯ ✧' }, opts || {});
+    opts = Object.assign({ name: '✧ USAGI PHÁP SƯ ✧' }, opts || {});
     state.kitty.setClip('talk');
     const p = MK.Dialogue.line(text, opts);
     await p;
@@ -400,7 +399,7 @@ window.MK = window.MK || {};
     K.auraPulse = 1;
     K.setClip('float');
     MK.Dialogue.hide();
-    MK.Dialogue.place('left');   // the cat performs stage right
+    MK.Dialogue.place('left');   // Usagi performs stage right
 
     await tween(id, 2600, p => {
       const e = U.ease.inOutCubic(p);
@@ -421,12 +420,12 @@ window.MK = window.MK || {};
 
     // --- greeting -------------------------------------------------
     await speak(id,
-      'Chào mừng công chúa Minh Thư đã đặt chân đến lâu đài phép thuật của thần! '
-      + 'Hôm nay thần xin phép biễu diễn ảo thuật cho người coi, '
-      + 'mong công chúa cho hạ thần xin vài phút quý báu của công chúa.',
+      'Chào mừng Trần Linh đã đặt chân đến lâu đài phép thuật! '
+      + 'Mình là Usagi, pháp sư canh giữ nơi này. Nhân ngày 28/09, mình đã chuẩn bị một màn ảo thuật nhỏ, '
+      + 'mong Linh dành cho mình vài phút nhé.',
       { hold: 1100 });
 
-    await speak(id, 'Sau đây thần xin bắt đầu trình diễn!', { hold: 700, shout: true });
+    await speak(id, 'Sau đây Usagi xin bắt đầu trình diễn!', { hold: 700, shout: true });
 
     // --- summon the photograph ------------------------------------
     K.setClip('raise');
@@ -478,8 +477,8 @@ window.MK = window.MK || {};
     // --- oops -----------------------------------------------------
     K.setClip('oops');
     await MK.Dialogue.line(
-      'Ây da da, thần dùng sai phép thuật rồi, mong công chúa thứ lỗi!',
-      { name: '✧ MIU PHÁP SƯ ✧', hold: 1100 }
+      'Ây da da, mình dùng sai phép thuật rồi… Linh bỏ qua cho Usagi nhé!',
+      { name: '✧ USAGI PHÁP SƯ ✧', hold: 1100 }
     );
     guard(id);
     await step(id, 200);
@@ -546,7 +545,7 @@ window.MK = window.MK || {};
     showFinale();
     await step(id, 900);
     await speak(id,
-      'Bẩm công chúa… bức chân dung này được vẽ nên từ chính tên của người ạ — '
+      'Linh nhìn kỹ nhé… bức chân dung này được vẽ nên từ chính tên của em — '
       + 'từng con chữ một, đủ cả bảng màu của trần gian!',
       { hold: 1500 });
     K.setClip('bow', () => K.setClip('idle'));
@@ -668,8 +667,8 @@ window.MK = window.MK || {};
     MK.Dialogue.place('right');  // she stands stage left
     await speak(id,
       // the bouquet itself is tulip + rose + lily; that is drawn, not said
-      'Đây mới là kết thúc. Mong công chúa thích màn trình diễn này — '
-      + 'tặng người đóa hoa này ạ ♥',
+      'Đây mới là kết thúc. Mong Linh thích màn trình diễn nhỏ này — '
+      + 'tặng em đóa hoa này, dành riêng cho ngày 28/09 ♥',
       { name: '✧ CÔ GÁI TRONG TRANH ✧', hold: 1900 });
     MK.Dialogue.hide();
 
@@ -704,16 +703,22 @@ window.MK = window.MK || {};
     guard(id);
     state.skyFade = 1;
 
-    /* --- the fireworks open a new chapter rather than ending the story --- */
+    /* --- fireworks close the original stage-one show --- */
     MK.Audio.fanfare();
-    MK.Sky.writeText('HAPPY BIRTHDAY', state.skyClock + 1.1);
+    MK.Sky.writeText('THE END', state.skyClock + 1.1);
     await step(id, 1000);
     MK.Sky.ambient();
     state.encoreDone = true;
     document.body.classList.add('ended');
 
-    await step(id, 6200);
-    MK.Birthday.start({ onReplay: restart });
+    await step(id, 4200);
+    await rollCredits(id);
+    guard(id);
+    await step(id, 700);
+    MK.Audio.chime();
+    const ac = document.getElementById('aftercredit');
+    ac.classList.add('show');
+    requestAnimationFrame(() => ac.classList.add('in'));
   }
 
   /* ================= credits ================= */
@@ -771,7 +776,7 @@ window.MK = window.MK || {};
     if (!f || !state.layout) return;
     const r = state.layout.portrait;
     if (state.layout.wide) {
-      // parked between the picture and the cat, high enough to clear
+      // parked between the picture and Usagi, high enough to clear
       // her hat and narrow enough to stay off the control column
       const left = r.x + r.w + 34;
       const width = U.clamp(state.w - left - 210, 220, 430);
@@ -811,7 +816,7 @@ window.MK = window.MK || {};
      source photo every extra column is inventing detail that was never in
      the picture, so that is the ceiling; below it, memory is the limit. */
   function hiCols() {
-    const sourceW = Math.round(CROP.w * 1170);          // 743 px of real photo
+    const sourceW = Math.round(CROP.w * PORTRAIT_SIZE.w);
     const small = window.innerWidth < 700
       || (navigator.deviceMemory && navigator.deviceMemory <= 4);
     return Math.min(sourceW, small ? 420 : 720);
@@ -1082,16 +1087,6 @@ window.MK = window.MK || {};
       skipToEnd();
     });
 
-    q('btn-birthday').addEventListener('click', () => {
-      if (!state.started) return;
-      MK.Audio.unlock();
-      state.runId++;
-      MK.Dialogue.hide();
-      document.getElementById('finale').classList.remove('show');
-      document.getElementById('viewer').classList.remove('show');
-      MK.Birthday.start({ onReplay: restart });
-    });
-
     q('btn-compare').addEventListener('click', e => {
       state.showOriginal = !state.showOriginal;
       e.currentTarget.classList.toggle('on', state.showOriginal);
@@ -1106,7 +1101,7 @@ window.MK = window.MK || {};
       hiResCanvasAsync(p => { btn.textContent = '💾 ' + Math.round(p * 100) + '%'; })
         .then(c => {
           const a = document.createElement('a');
-          a.download = 'minh-thu-' + hiResMosaic().count + '-chu.png';
+          a.download = 'tran-linh-' + hiResMosaic().count + '-chu.png';
           a.href = c.toDataURL('image/png');
           a.click();
           btn.textContent = was;
@@ -1141,7 +1136,6 @@ window.MK = window.MK || {};
   }
 
   function resetEncore() {
-    if (MK.Birthday) MK.Birthday.reset();
     state.cam.x = state.w / 2; state.cam.y = state.h / 2; state.cam.zoom = 1;
     state.skyFade = 0; state.skyClock = 0; state.ambientT = 0;
     state.partsFade = 1;
@@ -1231,16 +1225,6 @@ window.MK = window.MK || {};
     bindUI();
     bindViewer();
 
-    // An explicit preview link, also useful when sharing only the new chapter.
-    if (new URLSearchParams(location.search).get('chapter') === 'birthday') {
-      await ready;
-      state.started = true;
-      document.body.classList.add('playing');
-      document.getElementById('terminal').style.display = 'none';
-      MK.Birthday.start({ onReplay: restart });
-      return;
-    }
-
     MK.Terminal.start(async (name) => {
       state.name = name;
       await ready;
@@ -1276,7 +1260,6 @@ window.MK = window.MK || {};
     after: !!document.getElementById('aftercredit').classList.contains('in'),
     chibi: state.chibi ? +state.chibi.alpha.toFixed(2) : null,
     sky: +state.skyFade.toFixed(2),
-    birthday: MK.Birthday ? MK.Birthday.phase : 'off',
     degraded: state.degraded,
   });
 

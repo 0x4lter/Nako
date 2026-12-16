@@ -2,7 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const { decode, encode } = require('./png');
 
-const src = decode(fs.readFileSync(path.join(__dirname, '../assets/kitty-src.png')));
+const src = decode(fs.readFileSync(path.join(__dirname, '../assets/usagi-src.png')));
 
 function downsample(img, N) {
   const { width: w, height: h, data } = img;
@@ -44,19 +44,19 @@ function crisp(img, alphaCut = 118, sat = 1.14, contrast = 1.06) {
 
 for (const N of [96, 128, 168]) {
   const out = crisp(downsample(src, N));
-  const p = path.join(__dirname, `../assets/kitty-${N}.png`);
+  const p = path.join(__dirname, `../assets/usagi-${N}.png`);
   fs.writeFileSync(p, encode(out));
   console.log(N, '->', fs.statSync(p).size, 'bytes');
 }
 
-// locate the wand star (bright saturated yellow) in the left half
+// locate the wand star (orange-gold) in the left third
 const { width: w, height: h, data } = src;
 let sxSum = 0, sySum = 0, cnt = 0;
-for (let y = 0; y < h; y++) for (let x = 0; x < w * 0.45; x++) {
+for (let y = 0; y < h; y++) for (let x = 0; x < w * 0.36; x++) {
   const i = (y * w + x) * 4;
   if (data[i + 3] < 128) continue;
   const r = data[i], g = data[i + 1], b = data[i + 2];
-  if (r > 215 && g > 150 && g < 225 && b < 110) { sxSum += x; sySum += y; cnt++; }
+  if (r > 220 && g > 135 && b < 100 && r - b > 150) { sxSum += x; sySum += y; cnt++; }
 }
 console.log('wand-star pixels', cnt, 'centroid', (sxSum / cnt).toFixed(1), (sySum / cnt).toFixed(1),
   '-> normalized', (sxSum / cnt / w).toFixed(4), (sySum / cnt / h).toFixed(4));

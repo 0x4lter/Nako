@@ -125,10 +125,10 @@ html, body {
   image-rendering: pixelated;
   image-rendering: crisp-edges;
   filter: drop-shadow(0 0 18px rgba(185,103,255,.85)) drop-shadow(0 0 40px rgba(255,143,216,.5));
-  animation: kittyBob 3.2s ease-in-out infinite;
+  animation: mascotBob 3.2s ease-in-out infinite;
   user-select: none; -webkit-user-drag: none;
 }
-@keyframes kittyBob {
+@keyframes mascotBob {
   0%,100% { transform: translateY(0) rotate(-1.5deg); }
   50%     { transform: translateY(-9px) rotate(1.5deg); }
 }

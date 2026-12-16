@@ -1,5 +1,5 @@
 /* ============================================================
-   dialogue.js - the speech bubble the cat talks through.
+   dialogue.js - the speech bubble the mascot talks through.
    DOM based (crisp Vietnamese diacritics, free line wrapping)
    dressed up with a chunky pixel border in CSS.
    ============================================================ */
@@ -76,7 +76,7 @@ MK.Dialogue = (function () {
     say,
     hide() { ensure(); if (typing) finishTyping(); box.classList.remove('show'); },
     show() { ensure(); box.classList.add('show'); },
-    /** park the bubble on the side of the screen the cat is on */
+    /** park the bubble on the side of the screen the mascot is on */
     place(side) {
       ensure();
       box.classList.toggle('left', side === 'left');

@@ -1,15 +1,15 @@
 /* ============================================================
    terminal.js - STAGE 0
    A themed "magic console" that asks the visitor for their name.
-   The gate only opens for  Minh Thu.
+   The gate only opens for Tran Linh.
    ============================================================ */
 window.MK = window.MK || {};
 
 MK.Terminal = (function () {
   'use strict';
   const U = MK.U;
-  const TARGET = 'minhthu';           // normalised, spaces stripped
-  const CANON = 'Minh Thư';      // Minh Thu
+  const TARGET = 'tranlinh';          // normalised, spaces stripped
+  const CANON = 'Trần Linh';
 
   // 36 columns wide - matches the title line exactly, so the rules
   // line up no matter which monospace face the system picks
@@ -18,13 +18,13 @@ MK.Terminal = (function () {
   const BOOT = [
     { t: RULE, c: 'frame ctr', speed: 0 },
     { t: 'LÂU ĐÀI PHÉP THUẬT · MAGIC CASTLE OS', c: 'title ctr', speed: 14 },
-    { t: 'bản 9.9.9 · lõi: HELLO KITTY', c: 'frame ctr', speed: 8 },
+    { t: 'bản 28.09 · lõi: USAGI', c: 'frame ctr', speed: 8 },
     { t: RULE, c: 'frame ctr', speed: 0 },
     { t: '', speed: 0, pause: 140 },
     { t: '> thắp 128 ngọn nến ..............  [ OK ]', c: 'ok', speed: 10 },
     { t: '> nạp bảng màu 16.777.216 sắc ....  [ OK ]', c: 'ok', speed: 10 },
-    { t: '> đánh thức pháp sư mèo ...........  [ OK ]', c: 'ok', speed: 10 },
-    { t: '> quét SỔ GHI DANH hoàng gia ......  [ OK ]', c: 'ok', speed: 10 },
+    { t: '> đánh thức pháp sư Usagi .........  [ OK ]', c: 'ok', speed: 10 },
+    { t: '> đối chiếu ngày 28/09 .............  [ OK ]', c: 'ok', speed: 10 },
     { t: '', speed: 0, pause: 220 },
     { t: '⚠  CỔNG LÂU ĐÀI ĐANG KHÓA.', c: 'warn', speed: 22 },
     { t: '   Chỉ một cái tên duy nhất mở được cánh cổng.', c: 'dim', speed: 13 },
@@ -33,19 +33,19 @@ MK.Terminal = (function () {
 
   const REJECT = [
     '✖ Quả cầu tiên tri sáng lên... rồi tắt ngủm. Không phải người.',
-    '✖ SỔ GHI DANH hoàng gia không có cái tên ấy.',
+    '✖ SỔ GHI DANH không có cái tên ấy.',
     '✖ Cánh cổng rên lên một tiếng... rồi im lặng như cũ.',
     '✖ 128 ngọn nến đồng loạt lắc đầu.',
-    '✖ Thần mèo liếc mắt, ve vẩy đuôi: “chưa đúng đâu ạ...”',
+    '✖ Usagi nghiêng tai, khẽ lắc đầu: “chưa đúng đâu...”',
     '✖ Phép thuật không phản ứng với danh tính này.',
   ];
 
   const HINTS = [
     null,
     null,
-    '♥ gợi ý: hai chữ... chữ đầu là “Minh”.',
-    '♥ gợi ý: “Minh” + một chữ bắt đầu bằng “Th”.',
-    '♥ gợi ý: công chúa tên là Minh Thư đó... gõ đi ạ!',
+    '♥ gợi ý: hai chữ... chữ đầu là “Trần”.',
+    '♥ gợi ý: “Trần” + một chữ bắt đầu bằng “L”.',
+    '♥ gợi ý: người được mời tên là Trần Linh đó... gõ đi ạ!',
   ];
 
   let root, screen, inputEl, caretEl, echoEl;
@@ -146,7 +146,7 @@ MK.Terminal = (function () {
     MK.Audio.accept();
     await wait(200);
     await typeLine('✔ DANH TÍNH ĐƯỢC XÁC NHẬN.', 'good', 18);
-    await typeLine('  ✧ CÔNG CHÚA ' + CANON.toLocaleUpperCase('vi') + ' ĐÃ TỚI ✧', 'crown', 24);
+    await typeLine('  ✧ TRẦN LINH ĐÃ TỚI ✧', 'crown', 24);
     await wait(160);
     await typeLine('> mở khóa cánh cổng .............  [ OK ]', 'ok', 8);
     await typeLine('> triệu hồi phòng phép thuật .....  [ OK ]', 'ok', 8);
@@ -179,7 +179,7 @@ MK.Terminal = (function () {
     const avatarWrap = el('div', 'tavatar');
     const avatar = document.createElement('img');
     avatar.src = MK.ASSETS.kitty;
-    avatar.alt = 'pháp sư mèo';
+    avatar.alt = 'Usagi pháp sư';
     avatar.draggable = false;
     avatarWrap.appendChild(avatar);
 

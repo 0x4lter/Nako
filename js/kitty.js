@@ -1,5 +1,5 @@
 /* ============================================================
-   kitty.js - FrameForge
+   kitty.js - FrameForge (legacy module name; currently animates Usagi)
    Takes the single source sprite and bakes ~100 animation frames
    out of it (idle / float / walk / talk / raise / cast / oops /
    bow / cheer).  Every frame is rendered at the sprite's native
@@ -16,7 +16,7 @@ MK.Kitty = (function () {
   const SS = 128;               // source sprite size
   const FS = 192;               // frame canvas size (room for rotation + fx)
   const PIVOT_X = 96;           // pivot inside the frame canvas
-  const PIVOT_Y = 164;          // ~ the kitty's feet
+  const PIVOT_Y = 164;          // ~ Usagi's feet
   const SPR_PX = 32;            // sprite left edge inside frame  (96 - 64)
   const SPR_PY = 36;            // sprite top edge inside frame   (164 - 128)
   const WAND_U = MK.KITTY_WAND.x * SS;

@@ -131,7 +131,7 @@ function cdp(ws) {
   console.log('[4] submitting the right name...');
   await evaluate(`(() => {
     const i = document.querySelector('.tinput');
-    i.value = 'Minh Th\\u01B0';
+    i.value = 'Tr\\u1EA7n Linh';
     i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     return true;
   })()`);
