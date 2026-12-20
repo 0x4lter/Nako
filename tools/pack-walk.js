@@ -7,7 +7,7 @@ const source='chibi-walk-sheet-v3.png',src=decode(fs.readFileSync(path.join(ROOT
 const restSource='chibi-walk-rest-v3.png',rest=decode(fs.readFileSync(path.join(ROOT,'assets',restSource)));
 const COLS=4,ROWS=2,A=110,HEIGHT=210,FW=144,FH=218,BASE=214,PAD=2;
 const width=PAD+9*(FW+PAD),height=FH+2*PAD,out=Buffer.alloc(width*height*4);
-const manifest={version:1,character:'Trần Linh',source,restSource,reference:'portrait.jpg',
+const manifest={version:1,character:'Thảo Nguyên',source,restSource,reference:'portrait.jpg',
   type:'whole-sprite-walk-cycle',width,height,frameWidth:FW,frameHeight:FH,footBaseline:BASE,
   frameOrder:Array.from({length:8},(_,i)=>'walk'+i),frames:{},alignment:[]};
 for(let i=0;i<9;i++) {

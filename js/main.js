@@ -9,10 +9,10 @@ window.MK = window.MK || {};
   const U = MK.U;
 
   // Portrait crop, in fractions of the source photo. Everything outside
-  // is car interior; cropping puts the letters where they matter.
-  const PORTRAIT_SIZE = { w: 1079, h: 1620 };
-  // Keep Trần Linh, her blue outfit and pose; trim only the outer café edges.
-  const CROP = { x: 0.155, y: 0.225, w: 0.72, h: 0.72 };
+  // is plain studio backdrop; cropping puts the letters where they matter.
+  const PORTRAIT_SIZE = { w: 1366, h: 2049 };
+  // Keep Thảo Nguyên, the rose updo, lace dress and bouquet; trim the empty grey backdrop.
+  const CROP = { x: 0.17, y: 0.16, w: 0.80, h: 0.80 };
   const AR = (CROP.w * PORTRAIT_SIZE.w) / (CROP.h * PORTRAIT_SIZE.h);
   const ABORT = { aborted: true };
 
@@ -24,7 +24,7 @@ window.MK = window.MK || {};
     portraitImg: null,
     mosaic: null,
     parts: null,
-    name: 'Trần Linh',
+    name: 'Thảo Nguyên',
     runId: 0,
     started: false,
     lastT: 0,
@@ -431,7 +431,7 @@ window.MK = window.MK || {};
 
     // --- greeting -------------------------------------------------
     await speak(id,
-      'Chào mừng công chúa Trần Linh đã tới lâu đài phép thuật! '
+      'Chào mừng công chúa Thảo Nguyên đã tới lâu đài phép thuật! '
       + 'Nhân dịp Noel sắp tới, thần thiếp muốn biểu diễn cho người một màn ảo thuật nhỏ. '
       + 'Mong người dành cho thần thiếp vài phút nhé.',
       { hold: 1100 });
@@ -1119,7 +1119,7 @@ window.MK = window.MK || {};
       hiResCanvasAsync(p => { btn.textContent = '💾 ' + Math.round(p * 100) + '%'; })
         .then(c => {
           const a = document.createElement('a');
-          a.download = 'tran-linh-' + hiResMosaic().count + '-chu.png';
+          a.download = 'thao-nguyen-' + hiResMosaic().count + '-chu.png';
           a.href = c.toDataURL('image/png');
           a.click();
           btn.textContent = was;

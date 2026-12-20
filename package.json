@@ -1,8 +1,8 @@
 {
-  "name": "tran-linh-magic",
+  "name": "thao-nguyen-magic",
   "version": "1.0.0",
   "private": true,
-  "description": "A stage-one portrait magic show for Trần Linh, guided by Usagi",
+  "description": "A stage-one portrait magic show for Thảo Nguyên, guided by Usagi",
   "engines": {
     "node": ">=18"
   },
@@ -11,6 +11,7 @@
     "test": "node --test tools/test-stage1.js",
     "test:browser": "node tools/test-stage1-browser.js",
     "test:motion": "node tools/test-motion-browser.js",
-    "test:shots": "node tools/shot.js"
+    "test:shots": "node tools/shot.js",
+    "build:assets": "node tools/sheet-cut.js && node tools/pack-walk.js && node tools/embed.js"
   }
 }

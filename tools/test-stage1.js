@@ -8,11 +8,22 @@ const {decode} = require('./png');
 const ROOT = path.resolve(__dirname, '..');
 const text = file => fs.readFileSync(path.join(ROOT, file), 'utf8');
 
-test('stage-one Trần Linh edition', async t => {
+test('stage-one Thảo Nguyên edition', async t => {
+  await t.test('uses the renamed thaonguyenn Pages URL and fresh sprite cache keys', () => {
+    assert.match(text('index.html'), /rel="canonical" href="https:\/\/0x4lter\.github\.io\/thaonguyenn\/"/);
+    assert.match(text('index.html'), /assets\.data\.js\?v=20261220-thaonguyen1/);
+    assert.doesNotMatch(text('index.html') + text('README.md'), /tranlynhh/);
+    for (const file of ['assets/chibi-generation.json', 'assets/chibi-walk-generation.json']) {
+      const spec = JSON.parse(text(file));
+      assert.equal(spec.tool, 'Built-in image_gen');
+      assert.match(spec.prompt, /lace/);
+      assert.match(spec.prompt, /[Tt]ransparent background/);
+    }
+  });
   await t.test('uses the supplied portrait dimensions and current project copy', () => {
     const portrait = fs.readFileSync(path.join(ROOT, 'assets/portrait.jpg'));
     // JPEG SOF marker inspection is unnecessary here; the new source is tracked and embedded byte-for-byte.
-    assert.equal(portrait.length, 146976);
+    assert.equal(portrait.length, 124906);
     const embedded = text('js/assets.data.js').replace(/\\n/g, '').replace(/\r?\n/g, '');
     const encoded = portrait.toString('base64');
     assert.ok(embedded.includes(encoded.slice(0, 120)));
@@ -28,7 +39,7 @@ test('stage-one Trần Linh edition', async t => {
   });
   await t.test('uses the princess title, Noel occasion and royal voice throughout the show', () => {
     const publicRuntime = ['index.html','js/main.js','js/terminal.js','js/mosaic.js','js/assets.data.js'].map(text).join('\n');
-    assert.match(publicRuntime, /Trần Linh/);
+    assert.match(publicRuntime, /Thảo Nguyên/);
     assert.match(publicRuntime, /Nhân dịp Noel sắp tới/);
     assert.match(publicRuntime, /thần thiếp muốn biểu diễn cho người/);
     assert.match(text('js/terminal.js'), /CÔNG CHÚA ' \+ CANON\.toLocaleUpperCase/);
@@ -43,32 +54,32 @@ test('stage-one Trần Linh edition', async t => {
     assert.ok(fs.statSync(path.join(ROOT,'assets/usagi-128.png')).size > 8000);
     assert.ok(data.length > 400000);
   });
-  await t.test('accepts normalized Trần Linh only', () => {
+  await t.test('accepts normalized Thảo Nguyên only', () => {
     const terminal = text('js/terminal.js');
-    assert.match(terminal, /const TARGET = 'tranlinh'/);
-    assert.match(terminal, /const CANON = 'Trần Linh'/);
+    assert.match(terminal, /const TARGET = 'thaonguyen'/);
+    assert.match(terminal, /const CANON = 'Thảo Nguyên'/);
   });
-  await t.test('new chibi atlas has six transparent, aligned blue-outfit poses', () => {
+  await t.test('new chibi atlas has six transparent, aligned ivory-lace poses', () => {
     const atlas = decode(fs.readFileSync(path.join(ROOT, 'assets/chibi-frames.png')));
     const manifest = JSON.parse(text('assets/chibi-frames.json'));
-    assert.equal(manifest.character, 'Trần Linh'); assert.equal(manifest.version, 2);
+    assert.equal(manifest.character, 'Thảo Nguyên'); assert.equal(manifest.version, 2);
     assert.equal(atlas.width, manifest.width); assert.equal(atlas.height, manifest.height);
     assert.deepEqual(Object.keys(manifest.frames), ['idle0','idle1','idle2','walk0','walk1','bouquet']);
     for (const [name, f] of Object.entries(manifest.frames)) {
       assert.equal(f.w, manifest.frameWidth); assert.equal(f.h, manifest.frameHeight);
       assert.ok(f.x >= 0 && f.y >= 0 && f.x + f.w <= atlas.width && f.y + f.h <= atlas.height);
-      let blue = 0, dark = 0, visible = 0, bottom = 0;
+      let ivory = 0, dark = 0, visible = 0, bottom = 0;
       for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) {
         const offset = ((f.y + y) * atlas.width + f.x + x) * 4;
         const [r,g,b,a] = atlas.data.subarray(offset,offset + 4);
         if (!a) continue;
         assert.equal(a, 255, 'crisp pixel alpha'); visible++; bottom = Math.max(bottom, y);
         assert.ok(x > 0 && x < f.w - 1 && y > 0 && y < f.h - 1, name + ' must not touch a frame edge');
-        if (b > r * 1.08 && b > g * 1.02 && g > 50) blue++;
+        if (r > 205 && g > 190 && b > 165 && r - b < 60) ivory++;
         if (r < 100 && g < 95 && b < 90) dark++;
       }
       assert.ok(visible > 5000, name + ' is not empty');
-      assert.ok(blue > 300, name + ' has the blue sweater/headband');
+      assert.ok(ivory > 600, name + ' wears the ivory lace dress');
       assert.ok(dark > 500, name + ' has black hair');
       assert.ok(Math.abs(bottom + 1 - manifest.footBaseline) <= 1, name + ' shares the foot baseline');
     }
@@ -124,21 +135,21 @@ function motionContext() {
 }
 test('complete drawn walking frames, not a cut-limb rig or one gliding picture', async t => {
   const c = motionContext(), motion = c.MK.WalkMotion;
-  await t.test('eight distinct full-body blue-outfit drawings share scale, head anchor and foot baseline', () => {
+  await t.test('eight distinct full-body ivory-lace drawings share scale, head anchor and foot baseline', () => {
     const m=JSON.parse(text('assets/chibi-walk-frames.json')),s=decode(fs.readFileSync(path.join(ROOT,'assets/chibi-walk-frames.png'))),hashes=new Set();
-    assert.equal(m.character,'Trần Linh');assert.equal(m.type,'whole-sprite-walk-cycle');assert.equal(m.frameOrder.length,8);
+    assert.equal(m.character,'Thảo Nguyên');assert.equal(m.type,'whole-sprite-walk-cycle');assert.equal(m.frameOrder.length,8);
     assert.equal(m.width,s.width);assert.equal(m.height,s.height);
     for(const [i,name] of m.frameOrder.entries()) {
       const f=m.frames[name];assert.equal(name,'walk'+i);assert.equal(f.w,144);assert.equal(f.h,218);
-      let bottom=0,visible=0,blue=0,hash=0;
+      let bottom=0,visible=0,ivory=0,hash=0;
       for(let y=0;y<f.h;y++)for(let x=0;x<f.w;x++) {
         const p=((f.y+y)*s.width+f.x+x)*4,[r,g,b,a]=s.data.subarray(p,p+4);
         if(!a)continue;
         assert.equal(a,255);assert.ok(x>0&&x<f.w-1&&y>0&&y<f.h-1);
         bottom=Math.max(bottom,y);visible++;hash=(Math.imul(hash,31)+r+g*3+b*7+x*11+y*13)|0;
-        if(b>r*1.08&&g>50)blue++;
+        if(r>205&&g>190&&b>165&&r-b<60)ivory++;
       }
-      assert.ok(visible>5000);assert.ok(blue>250);assert.equal(bottom+1,m.footBaseline);
+      assert.ok(visible>5000);assert.ok(ivory>600);assert.equal(bottom+1,m.footBaseline);
       assert.ok(Math.abs(m.alignment[i].packedHeadX-72)<.5,'no whole-body recentering on swinging feet');hashes.add(hash);
     }
     assert.equal(hashes.size,8,'eight genuine different drawings, not eight copies of a standing pose');

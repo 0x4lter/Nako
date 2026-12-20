@@ -1,4 +1,4 @@
-/* Pack the six Trần Linh poses from the generated transparent 3x2 sheet.
+/* Pack the six Thảo Nguyên poses from the generated transparent 3x2 sheet.
    All poses share a fixed canvas, centre and foot baseline to avoid jumps. */
 'use strict';
 const fs = require('node:fs');
@@ -6,7 +6,7 @@ const path = require('node:path');
 const {decode, encode} = require('./png');
 const ROOT = path.resolve(__dirname, '..');
 const src = decode(fs.readFileSync(path.join(ROOT, 'assets/chibi-sheet.png')));
-const A = 90, COLS = 3, BODY_H = 210, FRAME_W = 112, FRAME_H = 218, BASELINE = 214, PAD = 2;
+const A = 90, COLS = 3, BODY_H = 210, FRAME_H = 218, BASELINE = 214, PAD = 2;
 const names = ['idle0', 'idle1', 'idle2', 'walk0', 'walk1', 'bouquet'];
 
 function rowBands() {
@@ -39,12 +39,14 @@ const poses = names.map((name, i) => {
   const box = bounds({x, y: row.y, w: right - x, h: row.h});
   return {name, box, width: Math.round(box.w * BODY_H / box.h)};
 });
-if (poses.some(p => p.width > FRAME_W - 8)) throw new Error('Pose exceeds fixed frame; inspect proportions before packing.');
+// 112 px fits a slim outfit; a full lace skirt may need a wider (shared) frame.
+const FRAME_W = Math.max(112, 2 * Math.ceil((Math.max(...poses.map(p => p.width)) + 8) / 2));
+if (FRAME_W > 160) throw new Error('Pose much wider than expected; inspect proportions before packing.');
 const width = PAD + names.length * (FRAME_W + PAD), height = FRAME_H + PAD * 2;
 const out = Buffer.alloc(width * height * 4);
 const manifest = {
   version: 2,
-  character: 'Trần Linh',
+  character: 'Thảo Nguyên',
   reference: 'portrait.jpg',
   source: 'chibi-sheet.png',
   width, height,

@@ -3,7 +3,7 @@
    Turns the photograph into a grid of *letters taken from the
    name*, each carrying the true RGB colour of the pixels it
    replaces.  The letters run through the name in order, row after
-   row, so leaning in reveals TranLinhTranLinhTranLinh... across the
+   row, so leaning in reveals ThaoNguyenThaoNguyen... across the
    whole picture rather than a random-looking scatter.  Tone comes
    from colour alone, stretched by auto-levels, with a per-glyph
    correction for how much ink each letter actually lays down.
@@ -130,7 +130,7 @@ MK.Mosaic = (function () {
     const { width, height, name, targetCount } = opts;
     const img = cropped(opts.img, opts.crop);
 
-    // The name, in order, duplicates and all - "TrầnLinh" is eight
+    // The name, in order, duplicates and all - "ThảoNguyên" is ten
     // glyphs, not six.  Cells are filled row by row straight through
     // this sequence, so anyone who leans in reads the name over and
     // over across the whole picture.

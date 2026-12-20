@@ -4,7 +4,7 @@ const {spawn}=require('node:child_process');
 const fs=require('node:fs/promises'),path=require('node:path'),assert=require('node:assert/strict');
 const os=require('node:os');
 const {createServer}=require('./serve');
-const ROOT=path.resolve(__dirname,'..'),TEST=path.join(os.tmpdir(),'tranlynhh-browser-tests'),SHOTS=path.join(ROOT,'.shots');
+const ROOT=path.resolve(__dirname,'..'),TEST=path.join(os.tmpdir(),'thaonguyenn-browser-tests'),SHOTS=path.join(ROOT,'.shots');
 const EDGE=process.env.EDGE_PATH||'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 (async()=>{
@@ -57,7 +57,7 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
           const time=(now-start)/1000,t=Math.max(0,time-.6),duration=MK.WalkMotion.duration(375/1.3),p=Math.min(1,t/duration),e=MK.WalkMotion.travel(p),x=280+375*e;
           g.fillStyle='#130c24';g.fillRect(0,0,c.width,c.height);g.imageSmoothingEnabled=false;
           g.fillStyle='#d0b187';g.font='22px monospace';g.fillText('Original e37a39e: five whole-sprite beats',32,40);
-          g.fillText('Tran Linh: 8 complete poses, NO cut-up legs',32,435);
+          g.fillText('Thao Nguyen: 8 complete poses, NO cut-up legs',32,435);
           g.fillStyle='#4a3b55';g.fillRect(25,367,910,1);g.fillRect(25,757,910,1);
           const oldP=Math.min(1,t/3),oldX=280+375*MK.U.ease.inOutCubic(oldP),i=oldP>0&&oldP<1?Math.floor(t*9)%5:0,f=frames['idle'+i],bob=[0,-2,-3,-2,-1][i];
           g.drawImage(old,f.x,f.y,f.w,f.h,Math.round(oldX-f.w*1.3/2),Math.round(365-f.h*1.3+bob*1.3),f.w*1.3,f.h*1.3);

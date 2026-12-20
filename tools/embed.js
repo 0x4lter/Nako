@@ -16,9 +16,9 @@ window.MK = window.MK || {};
 MK.ASSETS = {
   // pixel-art wizard Usagi, re-quantised to a crisp 128x128 grid
   kitty: 'data:image/png;base64,${wrap(usagi)}',
-  // Trần Linh
+  // Thảo Nguyên
   portrait: 'data:image/jpeg;base64,${wrap(portrait)}',
-  // Trần Linh: black hair, blue headband/sweater, cream trousers and bag
+  // Thảo Nguyên: curly floral updo, ivory lace dress and pearl necklace
   chibi: 'data:image/png;base64,${wrap(chibi)}',
   // Eight COMPLETE walking drawings; no runtime limb manipulation.
   chibiWalk: 'data:image/png;base64,${wrap(chibiWalk)}',

@@ -1,4 +1,4 @@
-/* Trần Linh: complete illustrated walk poses, like the original frame renderer.
+/* Thảo Nguyên: complete illustrated walk poses, like the original frame renderer.
    No cut-up legs, artificial knees, rotation or stretching at runtime. */
 window.MK = window.MK || {};
 MK.Chibi = (function () {
@@ -105,7 +105,7 @@ MK.Chibi = (function () {
     async build() {
       const [raw, walkRaw] = await Promise.all([U.loadImage(MK.ASSETS.chibi), U.loadImage(MK.ASSETS.chibiWalk)]);
       const manifest = MK.CHIBI_FRAMES;
-      if (manifest.character !== 'Trần Linh' || manifest.version !== 2) throw new Error('Expected the new Trần Linh sprite sheet.');
+      if (manifest.character !== 'Thảo Nguyên' || manifest.version !== 2) throw new Error('Expected the new Thảo Nguyên sprite sheet.');
       if (raw.width !== manifest.width || raw.height !== manifest.height) throw new Error('Sprite sheet dimensions do not match the manifest.');
       map = manifest.frames;
       for (const name of ['idle0','idle1','idle2','walk0','walk1','bouquet']) {
@@ -116,7 +116,7 @@ MK.Chibi = (function () {
       }
       sheet = raw; // Flowers already belong to this new outfit; no old rose-patch coordinates.
       const walkManifest = MK.CHIBI_WALK_FRAMES;
-      if (!walkManifest || walkManifest.character !== 'Trần Linh' || walkManifest.type !== 'whole-sprite-walk-cycle'
+      if (!walkManifest || walkManifest.character !== 'Thảo Nguyên' || walkManifest.type !== 'whole-sprite-walk-cycle'
         || walkManifest.frameOrder.length !== 8 || walkRaw.width !== walkManifest.width || walkRaw.height !== walkManifest.height) {
         throw new Error('Expected eight complete matching walking poses.');
       }

@@ -1,15 +1,15 @@
 /* ============================================================
    terminal.js - STAGE 0
    A themed "magic console" that asks the visitor for their name.
-   The gate only opens for Tran Linh.
+   The gate only opens for Thao Nguyen.
    ============================================================ */
 window.MK = window.MK || {};
 
 MK.Terminal = (function () {
   'use strict';
   const U = MK.U;
-  const TARGET = 'tranlinh';          // normalised, spaces stripped
-  const CANON = 'Trần Linh';
+  const TARGET = 'thaonguyen';          // normalised, spaces stripped
+  const CANON = 'Thảo Nguyên';
 
   // 36 columns wide - matches the title line exactly, so the rules
   // line up no matter which monospace face the system picks
@@ -43,9 +43,9 @@ MK.Terminal = (function () {
   const HINTS = [
     null,
     null,
-    '♥ gợi ý: hai chữ... chữ đầu là “Trần”.',
-    '♥ gợi ý: “Trần” + một chữ bắt đầu bằng “L”.',
-    '♥ gợi ý: công chúa Trần Linh đó... người nhập tên nhé!',
+    '♥ gợi ý: hai chữ... chữ đầu là “Thảo”.',
+    '♥ gợi ý: “Thảo” + một chữ bắt đầu bằng “N”.',
+    '♥ gợi ý: công chúa Thảo Nguyên đó... người nhập tên nhé!',
   ];
 
   let root, screen, inputEl, caretEl, echoEl;

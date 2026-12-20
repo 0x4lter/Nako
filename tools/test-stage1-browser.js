@@ -6,7 +6,7 @@ const os = require('node:os');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 const {createServer} = require('./serve');
-const ROOT = path.resolve(__dirname, '..'), TEST = path.join(os.tmpdir(), 'tranlynhh-browser-tests');
+const ROOT = path.resolve(__dirname, '..'), TEST = path.join(os.tmpdir(), 'thaonguyenn-browser-tests');
 const EDGE = process.env.EDGE_PATH || 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 (async()=>{
@@ -35,7 +35,7 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
     const shot=async name=>{const data=await send('Page.captureScreenshot',{format:'png'});await fs.writeFile(path.join(ROOT,'.shots',name+'.png'),Buffer.from(data.data,'base64'));};
     await send('Page.navigate',{url:base+'/?chapter=birthday'});
     await waitFor(`document.querySelector('.tinput') && !document.querySelector('.tinput').disabled`);
-    assert.equal(await evalJS(`document.title.includes('Trần Linh')`),true);
+    assert.equal(await evalJS(`document.title.includes('Thảo Nguyên')`),true);
     assert.equal(await evalJS(`!!document.getElementById('birthday') || !!document.getElementById('btn-birthday')`),false);
     assert.equal(await evalJS(`document.body.textContent.includes('Minh Thư')`),false);
     assert.equal(await evalJS(`document.querySelector('.noel-banner').textContent.includes('NOEL')`),true);
@@ -43,8 +43,8 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
     await evalJS(`(()=>{const i=document.querySelector('.tinput');i.value='Minh Thư';i.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));})()`);
     await sleep(1400);
     assert.equal(await evalJS(`document.body.classList.contains('playing')`),false);
-    await evalJS(`(()=>{const i=document.querySelector('.tinput');i.value='Trần Linh';i.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));})()`);
-    await waitFor(`document.querySelector('.tline.crown')?.textContent.includes('CÔNG CHÚA TRẦN LINH ĐÃ TỚI')`);
+    await evalJS(`(()=>{const i=document.querySelector('.tinput');i.value='Thảo Nguyên';i.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));})()`);
+    await waitFor(`document.querySelector('.tline.crown')?.textContent.includes('CÔNG CHÚA THẢO NGUYÊN ĐÃ TỚI')`);
     await shot('noel-princess-arrived');
     await waitFor(`document.body.classList.contains('playing')`);
     await sleep(3200);
@@ -56,12 +56,12 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
     assert.equal(decorations.gifts,3);assert.equal(decorations.stockings,2);assert.ok(decorations.lights>10);assert.equal(decorations.snowflakes,44);
     await shot('noel-desktop-room');
     const state=await evalJS(`({name:document.querySelector('.dlg-name')?.textContent,frames:__mkdebug().frames,chars:__mkdebug().chars,portrait:MK.ASSETS.portrait.slice(0,23),mascot:MK.ASSETS.kitty.slice(0,22)})`);
-    assert.match(state.name,/USAGI/);assert.ok(state.frames>=90);assert.equal(state.chars,'tranlinh');
+    assert.match(state.name,/USAGI/);assert.ok(state.frames>=90);assert.equal(state.chars,'thaonguyen');
     assert.equal(state.portrait,'data:image/jpeg;base64,');assert.equal(state.mascot,'data:image/png;base64,');
     assert.deepEqual(await evalJS(`({character:MK.Chibi.character,poses:Object.keys(MK.CHIBI_FRAMES.frames),width:MK.Chibi.W,height:MK.Chibi.H})`),
-      {character:'Trần Linh',poses:['idle0','idle1','idle2','walk0','walk1','bouquet'],width:112,height:218});
+      {character:'Thảo Nguyên',poses:['idle0','idle1','idle2','walk0','walk1','bouquet'],width:await evalJS('MK.CHIBI_FRAMES.frameWidth'),height:218});
     const sprite=await evalJS(`MK.Chibi.sprite.toDataURL('image/png')`);
-    await fs.writeFile(path.join(ROOT,'.shots/tranlynhh-chibi-idle.png'),Buffer.from(sprite.split(',')[1],'base64'));
+    await fs.writeFile(path.join(ROOT,'.shots/thaonguyenn-chibi-idle.png'),Buffer.from(sprite.split(',')[1],'base64'));
     if(process.argv.includes('--story')) {
       // Follow actual runtime phases; clicking only advances dialogue, never changes show state.
       const seen=new Set(), santaSeen=new Set(), walkFrames=[],end=Date.now()+220000;
@@ -71,7 +71,7 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
         const key=s.after?'after':s.credits?'credits':s.chibi>.95?s.chibiClip:s.phase;
         if(key&&!seen.has(key)) {
           seen.add(key);
-          if(['fall','assemble','conjure','hold','walk','credits','after'].includes(key)) await shot('tranlynhh-'+key);
+          if(['fall','assemble','conjure','hold','walk','credits','after'].includes(key)) await shot('thaonguyenn-'+key);
         }
         if(s.walk&&s.walk.blend>.5&&walkFrames.length<8&&Date.now()-(walkFrames.at(-1)?.at||0)>200) {
           assert.equal(s.walk.style,'drawn-whole-sprite-cycle');
@@ -102,12 +102,12 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
     await send('Page.navigate',{url:base+'/'});
     await waitFor(`document.querySelector('.tinput') && !document.querySelector('.tinput').disabled`);
     assert.equal(await evalJS(`document.body.scrollWidth<=innerWidth`),true);
-    await shot('tranlynhh-mobile-gate');
+    await shot('thaonguyenn-mobile-gate');
     await shot('noel-mobile-gate');
     await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
     await send('Page.navigate',{url:base+'/'});
     await waitFor(`document.querySelector('.tinput') && !document.querySelector('.tinput').disabled`);
-    await evalJS(`(()=>{const i=document.querySelector('.tinput');i.value='tranlinh';i.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));})()`);
+    await evalJS(`(()=>{const i=document.querySelector('.tinput');i.value='thaonguyen';i.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));})()`);
     await waitFor(`document.body.classList.contains('playing')`);await sleep(3200);
     await waitFor(`document.querySelector('.dlg-text').textContent.includes('Noel sắp tới')`);
     await evalJS(`document.querySelector('#dialogue.show')?.click()`);
@@ -116,7 +116,7 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
     assert.equal(await evalJS(`MK.Room.sceneInfo.theme`),'noel');
     await shot('noel-mobile-room');
     assert.deepEqual(errors,[]);
-    console.log('PASS stage-one browser: legacy URL stays on gate, old name rejected, Trần Linh accepted, Usagi + portrait animate.');
+    console.log('PASS stage-one browser: legacy URL stays on gate, old name rejected, Thảo Nguyên accepted, Usagi + portrait animate.');
     await send('Browser.close').catch(()=>{});
   } finally {
     if(ws)ws.close();if(browser)browser.kill();if(server)await new Promise(resolve=>{server.close(resolve);server.closeAllConnections();});
