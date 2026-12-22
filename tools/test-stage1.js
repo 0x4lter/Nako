@@ -8,22 +8,22 @@ const {decode} = require('./png');
 const ROOT = path.resolve(__dirname, '..');
 const text = file => fs.readFileSync(path.join(ROOT, file), 'utf8');
 
-test('stage-one Thảo Nguyên edition', async t => {
-  await t.test('uses the renamed thaonguyenn Pages URL and fresh sprite cache keys', () => {
-    assert.match(text('index.html'), /rel="canonical" href="https:\/\/0x4lter\.github\.io\/thaonguyenn\/"/);
-    assert.match(text('index.html'), /assets\.data\.js\?v=20261220-thaonguyen1/);
+test('stage-one Ngọc Anh edition', async t => {
+  await t.test('uses the renamed Nako Pages URL and fresh sprite cache keys', () => {
+    assert.match(text('index.html'), /rel="canonical" href="https:\/\/0x4lter\.github\.io\/Nako\/"/);
+    assert.match(text('index.html'), /assets\.data\.js\?v=20261222-nako1/);
     assert.doesNotMatch(text('index.html') + text('README.md'), /tranlynhh/);
     for (const file of ['assets/chibi-generation.json', 'assets/chibi-walk-generation.json']) {
       const spec = JSON.parse(text(file));
       assert.equal(spec.tool, 'Built-in image_gen');
-      assert.match(spec.prompt, /lace/);
-      assert.match(spec.prompt, /[Tt]ransparent background/);
+      assert.match(spec.prompt, /black/i);
+      assert.match(spec.prompt, /transparent/i);
     }
   });
   await t.test('uses the supplied portrait dimensions and current project copy', () => {
     const portrait = fs.readFileSync(path.join(ROOT, 'assets/portrait.jpg'));
     // JPEG SOF marker inspection is unnecessary here; the new source is tracked and embedded byte-for-byte.
-    assert.equal(portrait.length, 124906);
+    assert.equal(portrait.length, 451606);
     const embedded = text('js/assets.data.js').replace(/\\n/g, '').replace(/\r?\n/g, '');
     const encoded = portrait.toString('base64');
     assert.ok(embedded.includes(encoded.slice(0, 120)));
@@ -39,47 +39,51 @@ test('stage-one Thảo Nguyên edition', async t => {
   });
   await t.test('uses the princess title, Noel occasion and royal voice throughout the show', () => {
     const publicRuntime = ['index.html','js/main.js','js/terminal.js','js/mosaic.js','js/assets.data.js'].map(text).join('\n');
-    assert.match(publicRuntime, /Thảo Nguyên/);
+    assert.match(publicRuntime, /Ngọc Anh/);
     assert.match(publicRuntime, /Nhân dịp Noel sắp tới/);
     assert.match(publicRuntime, /thần thiếp muốn biểu diễn cho người/);
     assert.match(text('js/terminal.js'), /CÔNG CHÚA ' \+ CANON\.toLocaleUpperCase/);
     assert.doesNotMatch(['index.html','js/main.js','js/terminal.js'].map(text).join('\n'), /28\/09|28\.09|Nhân ngày|Mình là|mình dùng/);
-    assert.match(publicRuntime, /Usagi/);
+    assert.match(publicRuntime, /Tomie/);
     assert.doesNotMatch(publicRuntime, /Minh Thư|MIU PHÁP|Miu Pháp|HELLO KITTY|Hello Kitty/);
   });
-  await t.test('embeds a transparent Usagi sprite and the new portrait', () => {
+  await t.test('embeds a transparent Tomie sprite and the new portrait', () => {
     const data = text('js/assets.data.js');
-    assert.match(data, /pixel-art wizard Usagi/);
-    assert.match(data, /MK\.KITTY_WAND = \{ x: 0\.1710, y: 0\.4450 \}/);
-    assert.ok(fs.statSync(path.join(ROOT,'assets/usagi-128.png')).size > 8000);
+    assert.match(data, /Tomie guide/);
+    const c={};c.window=c;vm.runInNewContext(data,c);
+    assert.equal(c.MK.GUIDE.name,'Tomie');
+    assert.deepEqual(Buffer.from(c.MK.ASSETS.kitty.split(',')[1],'base64'),fs.readFileSync(path.join(ROOT,'assets/tomie-128.png')));
+    const focus=JSON.parse(text('assets/tomie.json')).focus;
+    assert.equal(c.MK.KITTY_WAND.x,focus.x);assert.equal(c.MK.KITTY_WAND.y,focus.y);
+    assert.ok(focus.x>.1&&focus.x<.5&&focus.y>.1&&focus.y<.5);
     assert.ok(data.length > 400000);
   });
-  await t.test('accepts normalized Thảo Nguyên only', () => {
+  await t.test('accepts normalized Ngọc Anh only', () => {
     const terminal = text('js/terminal.js');
-    assert.match(terminal, /const TARGET = 'thaonguyen'/);
-    assert.match(terminal, /const CANON = 'Thảo Nguyên'/);
+    assert.match(terminal, /const TARGET = 'ngocanh'/);
+    assert.match(terminal, /const CANON = 'Ngọc Anh'/);
   });
-  await t.test('new chibi atlas has six transparent, aligned ivory-lace poses', () => {
+  await t.test('new chibi atlas has six transparent, aligned black-outfit poses', () => {
     const atlas = decode(fs.readFileSync(path.join(ROOT, 'assets/chibi-frames.png')));
     const manifest = JSON.parse(text('assets/chibi-frames.json'));
-    assert.equal(manifest.character, 'Thảo Nguyên'); assert.equal(manifest.version, 2);
+    assert.equal(manifest.character, 'Ngọc Anh'); assert.equal(manifest.version, 2);
     assert.equal(atlas.width, manifest.width); assert.equal(atlas.height, manifest.height);
     assert.deepEqual(Object.keys(manifest.frames), ['idle0','idle1','idle2','walk0','walk1','bouquet']);
     for (const [name, f] of Object.entries(manifest.frames)) {
       assert.equal(f.w, manifest.frameWidth); assert.equal(f.h, manifest.frameHeight);
       assert.ok(f.x >= 0 && f.y >= 0 && f.x + f.w <= atlas.width && f.y + f.h <= atlas.height);
-      let ivory = 0, dark = 0, visible = 0, bottom = 0;
+      let blackOutfit = 0, dark = 0, visible = 0, bottom = 0;
       for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) {
         const offset = ((f.y + y) * atlas.width + f.x + x) * 4;
         const [r,g,b,a] = atlas.data.subarray(offset,offset + 4);
         if (!a) continue;
         assert.equal(a, 255, 'crisp pixel alpha'); visible++; bottom = Math.max(bottom, y);
         assert.ok(x > 0 && x < f.w - 1 && y > 0 && y < f.h - 1, name + ' must not touch a frame edge');
-        if (r > 205 && g > 190 && b > 165 && r - b < 60) ivory++;
+        if (r < 100 && g < 100 && b < 110) blackOutfit++;
         if (r < 100 && g < 95 && b < 90) dark++;
       }
       assert.ok(visible > 5000, name + ' is not empty');
-      assert.ok(ivory > 600, name + ' wears the ivory lace dress');
+      assert.ok(blackOutfit > 600, name + ' wears the black outfit');
       assert.ok(dark > 500, name + ' has black hair');
       assert.ok(Math.abs(bottom + 1 - manifest.footBaseline) <= 1, name + ' shares the foot baseline');
     }
@@ -93,25 +97,24 @@ test('stage-one Thảo Nguyên edition', async t => {
     assert.match(text('js/chibi.js'), /frames: MK\.CHIBI_WALK_FRAMES\.frameOrder.*wholeSprite: true/);
     assert.doesNotMatch(text('js/chibi.js'), /drawRig|function segment|ctx\.rotate|walkCtx|frames: \['walk0','walk1'\]/);
   });
-  await t.test('Christmas decorations fit narrow and wide native canvases', () => {
+  await t.test('gothic architecture fits mobile and desktop; reduced-motion ambience is static', () => {
     const context = {}; context.window = context;
     vm.runInNewContext(text('js/util.js'), context);
-    vm.runInNewContext(text('js/noel.js'), context);
-    const noel = context.MK.Noel;
+    vm.runInNewContext(text('js/gothic.js'), context);
+    const gothic = context.MK.Gothic;
     for(const [w,h] of [[80,211],[98,211],[288,180],[384,216]]) {
-      const plan=noel.createRoom(w,h,Math.round(h*.66));
-      assert.equal(plan.gifts,3); assert.equal(plan.stockings,2);
-      assert.ok(plan.bulbs.length>=9&&plan.bulbs.length<60);
-      assert.ok(plan.tree.x-plan.tree.h*.28>=0&&plan.tree.x+plan.tree.h*.28<w);
-      assert.ok(plan.tree.y<h&&plan.tree.y-plan.tree.h>0);
-      const calls=[];
-      const g={fillRect(...args){assert.ok(args.every(Number.isFinite));calls.push(args);},createRadialGradient(){return {addColorStop(){}};}};
-      noel.bakeRoom(g,plan); assert.ok(calls.length>200);
+      const p=gothic.plan(w,h);assert.equal(p.windows.length,2);assert.equal(p.candles.length,15);assert.equal(p.fog,6);
+      for(const a of p.windows)assert.ok(a.x>=0&&a.x+a.w<=w&&a.y+a.h<h);
+      const render=(t,reduced,bake=false)=>{const calls=[];const g=new Proxy({},{get:(o,k)=>k.startsWith('create')?()=>({addColorStop(){}}):(...args)=>{for(const x of args)if(typeof x==='number')assert.ok(Number.isFinite(x));calls.push([k,...args]);}});if(bake)gothic.bakeRoom(g,p);else gothic.draw(g,p,t,reduced);return calls;};
+      assert.ok(render(0,true,true).length>200);
+      assert.deepEqual(render(0,true),render(200,true));
+      assert.notDeepEqual(render(0,false),render(10,false));
     }
     const html=text('index.html');
-    assert.ok(html.indexOf('js/noel.js')<html.indexOf('js/room.js'),'decoration module loads before the room');
-    assert.match(text('js/room.js'), /MK.Noel.bakeRoom/);
-    assert.match(text('js/sky.js'), /MK.Noel.bakeRoof/);
+    assert.ok(html.indexOf('js/gothic.js')<html.indexOf('js/room.js'));
+    assert.match(text('js/room.js'), /MK.Gothic.bakeRoom/);
+    assert.match(text('js/sky.js'), /MK.Gothic.bakeRoof/);
+    assert.doesNotMatch(text('js/room.js'), /MK.Noel/);
   });
   await t.test('Noel snow is bounded, time-based and static in reduced motion', () => {
     const context={};context.window=context;
@@ -135,21 +138,21 @@ function motionContext() {
 }
 test('complete drawn walking frames, not a cut-limb rig or one gliding picture', async t => {
   const c = motionContext(), motion = c.MK.WalkMotion;
-  await t.test('eight distinct full-body ivory-lace drawings share scale, head anchor and foot baseline', () => {
+  await t.test('eight distinct full-body black-outfit drawings share scale, head anchor and foot baseline', () => {
     const m=JSON.parse(text('assets/chibi-walk-frames.json')),s=decode(fs.readFileSync(path.join(ROOT,'assets/chibi-walk-frames.png'))),hashes=new Set();
-    assert.equal(m.character,'Thảo Nguyên');assert.equal(m.type,'whole-sprite-walk-cycle');assert.equal(m.frameOrder.length,8);
+    assert.equal(m.character,'Ngọc Anh');assert.equal(m.type,'whole-sprite-walk-cycle');assert.equal(m.frameOrder.length,8);
     assert.equal(m.width,s.width);assert.equal(m.height,s.height);
     for(const [i,name] of m.frameOrder.entries()) {
       const f=m.frames[name];assert.equal(name,'walk'+i);assert.equal(f.w,144);assert.equal(f.h,218);
-      let bottom=0,visible=0,ivory=0,hash=0;
+      let bottom=0,visible=0,blackOutfit=0,hash=0;
       for(let y=0;y<f.h;y++)for(let x=0;x<f.w;x++) {
         const p=((f.y+y)*s.width+f.x+x)*4,[r,g,b,a]=s.data.subarray(p,p+4);
         if(!a)continue;
         assert.equal(a,255);assert.ok(x>0&&x<f.w-1&&y>0&&y<f.h-1);
         bottom=Math.max(bottom,y);visible++;hash=(Math.imul(hash,31)+r+g*3+b*7+x*11+y*13)|0;
-        if(r>205&&g>190&&b>165&&r-b<60)ivory++;
+        if(r<100&&g<100&&b<110)blackOutfit++;
       }
-      assert.ok(visible>5000);assert.ok(ivory>600);assert.equal(bottom+1,m.footBaseline);
+      assert.ok(visible>5000);assert.ok(blackOutfit>600);assert.equal(bottom+1,m.footBaseline);
       assert.ok(Math.abs(m.alignment[i].packedHeadX-72)<.5,'no whole-body recentering on swinging feet');hashes.add(hash);
     }
     assert.equal(hashes.size,8,'eight genuine different drawings, not eight copies of a standing pose');
@@ -205,6 +208,24 @@ test('complete drawn walking frames, not a cut-limb rig or one gliding picture',
 });
 
 test('Santa flight, trailing text and audio are synchronised', async t => {
+  await t.test('Santa uses the new detailed embedded illustration at display resolution', async () => {
+    const c=motionContext();vm.runInNewContext(text('js/assets.data.js'),c);
+    const png=fs.readFileSync(path.join(ROOT,'assets/santa-sleigh.png')),image=decode(png);
+    assert.deepEqual(Buffer.from(c.MK.ASSETS.santaArt.split(',')[1],'base64'),png);
+    assert.equal(image.width,1024);assert.ok(image.height>250&&image.height<400);
+    c.MK.U.loadImage=async()=>({width:image.width,height:image.height});await c.MK.Santa.build();assert.equal(c.MK.Santa.artReady,true);
+    const calls=[],g={save(){},restore(){},translate(){},scale(){},drawImage(...args){calls.push(args);}};
+    c.MK.Santa.draw(g,5,288,180);assert.equal(calls.length,1);assert.equal(calls[0][3],c.MK.Santa.WIDTH);
+    assert.match(text('js/sky.js'),/ctx.scale\(S,S\);MK.Santa.draw/);
+  });
+  await t.test('bat and raven flocks are bounded, time-driven and static in reduced motion', () => {
+    const c=motionContext();vm.runInNewContext(text('js/gothic.js'),c);
+    for(const [w,h] of [[98,211],[288,180]])for(const kind of ['bat','raven'])for(let i=0;i<(kind==='bat'?20:6);i++)for(const t of [0,10,3000]){
+      const p=c.MK.Gothic.flockPose(kind,i,t,w,h);assert.ok(p.x>=-20&&p.x<=w+20&&p.y>=0&&p.y<h*.85);assert.ok(p.size>0&&p.size<1);
+      assert.deepEqual(c.MK.Gothic.flockPose(kind,i,0,w,h,true),c.MK.Gothic.flockPose(kind,i,t,w,h,true));
+    }
+    assert.match(text('js/sky.js'),/MK.Gothic.flock/);
+  });
   await t.test('crosses both edges and text always follows behind the sleigh', () => {
     const c=motionContext();
     for(const [w,h] of [[80,211],[98,211],[288,180],[384,216]]) {
@@ -230,7 +251,7 @@ test('Santa flight, trailing text and audio are synchronised', async t => {
     c.MK.U.makeCanvas=()=>({getContext:()=>g});
     c.MK.Mosaic={FONT_STACK:'monospace'};
     c.MK.Audio={stopSanta(){stops++;},santaHoHoHo(){voice++;},boom:noop};
-    vm.runInNewContext(text('js/noel.js'),c);vm.runInNewContext(text('js/sky.js'),c);
+    vm.runInNewContext(text('js/noel.js'),c);vm.runInNewContext(text('js/gothic.js'),c);vm.runInNewContext(text('js/sky.js'),c);
     const sky=c.MK.Sky;sky.resize(1440,900);sky.santaFinale('THE END',1);
     sky.update(.01,.9);assert.equal(sky.sceneInfo.santa.revealed,0);assert.equal(voice,0);
     for(let i=0;i<=600;i++) {

@@ -1,5 +1,5 @@
 /* ============================================================
-   kitty.js - FrameForge (legacy module name; currently animates Usagi)
+   kitty.js - FrameForge (legacy module name; currently animates Tomie)
    Takes the single source sprite and bakes ~100 animation frames
    out of it (idle / float / walk / talk / raise / cast / oops /
    bow / cheer).  Every frame is rendered at the sprite's native
@@ -16,7 +16,7 @@ MK.Kitty = (function () {
   const SS = 128;               // source sprite size
   const FS = 192;               // frame canvas size (room for rotation + fx)
   const PIVOT_X = 96;           // pivot inside the frame canvas
-  const PIVOT_Y = 164;          // ~ Usagi's feet
+  const PIVOT_Y = 164;          // ~ Tomie's feet
   const SPR_PX = 32;            // sprite left edge inside frame  (96 - 64)
   const SPR_PY = 36;            // sprite top edge inside frame   (164 - 128)
   const WAND_U = MK.KITTY_WAND.x * SS;
@@ -91,7 +91,8 @@ MK.Kitty = (function () {
     return { canvas: c, wand: wand };
   }
 
-  const T = (o) => Object.assign({ dx: 0, dy: 0, rot: 0, sx: 1, sy: 1 }, o);
+  // A human silhouette stays intact: quiet ghostlike motion, no rabbit squash.
+  const T = (o) => Object.assign({ dx: 0, dy: 0, rot: 0, sx: 1, sy: 1 }, o, {sx:1,sy:1,rot:0});
 
   /* ---------- clip builders ---------- */
   function buildIdle() {
@@ -104,7 +105,7 @@ MK.Kitty = (function () {
       frames.push(makeFrame(tr, {
         over(g, w) {
           const pulse = 0.55 + 0.45 * Math.sin(a * 2);
-          glow(g, w.x, w.y, 16 + pulse * 5, 'rgba(255,225,140,' + (0.30 * pulse).toFixed(3) + ')', 'rgba(255,180,80,0)');
+          glow(g, w.x, w.y, 16 + pulse * 5, 'rgba(188,132,151,' + (0.30 * pulse).toFixed(3) + ')', 'rgba(105,42,63,0)');
           if (i % 3 === 0) twinkle(g, w.x + Math.cos(a * 3) * 8, w.y + Math.sin(a * 3) * 6, 1.4, '#fff2b0');
         },
       }));
@@ -119,10 +120,10 @@ MK.Kitty = (function () {
       const tr = T({ dy: -6 - Math.sin(a) * 5, rot: Math.sin(a) * 0.055, sx: 1 + Math.sin(a) * 0.01, sy: 1 - Math.sin(a) * 0.01 });
       frames.push(makeFrame(tr, {
         under(g, w, tt) {
-          glow(g, PIVOT_X + tt.dx, PIVOT_Y - 30, 46, 'rgba(185,103,255,0.20)', 'rgba(185,103,255,0)');
+          glow(g, PIVOT_X + tt.dx, PIVOT_Y - 30, 46, 'rgba(152,111,139,0.20)', 'rgba(152,111,139,0)');
         },
         over(g, w) {
-          glow(g, w.x, w.y, 20, 'rgba(255,225,140,0.34)', 'rgba(255,180,80,0)');
+          glow(g, w.x, w.y, 20, 'rgba(188,132,151,0.34)', 'rgba(105,42,63,0)');
           sparkleRing(g, PIVOT_X, PIVOT_Y - 60, p * 3, 0x1234 + i, 7, 62, 0.9);
         },
       }));
@@ -140,7 +141,7 @@ MK.Kitty = (function () {
       const sq = 1 + (1 - step) * 0.035;
       const tr = T({ dy: bob, rot: lean, sx: sq, sy: 2 - sq });
       frames.push(makeFrame(tr, {
-        over(g, w) { glow(g, w.x, w.y, 15, 'rgba(255,225,140,0.24)', 'rgba(255,180,80,0)'); },
+        over(g, w) { glow(g, w.x, w.y, 15, 'rgba(188,132,151,0.24)', 'rgba(105,42,63,0)'); },
         under(g, w, tt) {
           const sh = 22 - step * 5;
           g.globalAlpha = 0.28;
@@ -160,7 +161,7 @@ MK.Kitty = (function () {
       const tr = T({ dy: -bob, rot: Math.sin(a) * 0.02, sy: 1 + Math.sin(a * 2) * 0.012 });
       frames.push(makeFrame(tr, {
         over(g, w) {
-          glow(g, w.x, w.y, 15, 'rgba(255,225,140,0.24)', 'rgba(255,180,80,0)');
+          glow(g, w.x, w.y, 15, 'rgba(188,132,151,0.24)', 'rgba(105,42,63,0)');
           if (i % 2 === 0) twinkle(g, PIVOT_X + 34, PIVOT_Y - 96 + Math.sin(a) * 3, 1.2, '#ffd6f2');
         },
       }));
@@ -181,7 +182,7 @@ MK.Kitty = (function () {
       });
       frames.push(makeFrame(tr, {
         under(g, w, tt) {
-          glow(g, PIVOT_X + tt.dx, PIVOT_Y - 34, 40 + e * 26, 'rgba(185,103,255,' + (0.10 + e * 0.26).toFixed(3) + ')', 'rgba(185,103,255,0)');
+          glow(g, PIVOT_X + tt.dx, PIVOT_Y - 34, 40 + e * 26, 'rgba(152,111,139,' + (0.10 + e * 0.26).toFixed(3) + ')', 'rgba(152,111,139,0)');
         },
         over(g, w) {
           glow(g, w.x, w.y, 14 + e * 26, 'rgba(255,240,190,' + (0.30 + e * 0.55).toFixed(3) + ')', 'rgba(255,170,90,0)');
@@ -222,7 +223,7 @@ MK.Kitty = (function () {
       const tr = T({ rot, dy, sx, sy });
       frames.push(makeFrame(tr, {
         under(g, w, tt) {
-          glow(g, PIVOT_X + tt.dx, PIVOT_Y - 34, 52, 'rgba(185,103,255,0.24)', 'rgba(185,103,255,0)');
+          glow(g, PIVOT_X + tt.dx, PIVOT_Y - 34, 52, 'rgba(152,111,139,0.24)', 'rgba(152,111,139,0)');
         },
         over(g, w) {
           if (i <= 4) {
@@ -271,7 +272,7 @@ MK.Kitty = (function () {
             twinkle(g, w.x + 4, w.y - 5, 1, '#c8bcd8');
           }
           // confusion marks
-          g.fillStyle = '#ffd76e';
+          g.fillStyle = '#b7838d';
           g.font = 'bold 13px monospace';
           g.fillText('?', PIVOT_X - 46 + tt.dx, PIVOT_Y - 108 - Math.sin(a) * 3);
           g.font = 'bold 9px monospace';
@@ -289,7 +290,7 @@ MK.Kitty = (function () {
       const e = p < 0.55 ? U.ease.outCubic(p / 0.55) : 1 - U.ease.inOutCubic((p - 0.55) / 0.45);
       const tr = T({ rot: e * 0.20, dy: e * 5, sy: 1 - e * 0.08, sx: 1 + e * 0.05 });
       frames.push(makeFrame(tr, {
-        over(g, w) { glow(g, w.x, w.y, 16, 'rgba(255,225,140,0.28)', 'rgba(255,180,80,0)'); },
+        over(g, w) { glow(g, w.x, w.y, 16, 'rgba(188,132,151,0.28)', 'rgba(105,42,63,0)'); },
       }));
     }
     return { frames, fps: 14, loop: false };
@@ -303,14 +304,14 @@ MK.Kitty = (function () {
       const tr = T({ dy: -hop, rot: Math.sin(a * 2) * 0.07, sx: 1 + (hop / 12) * 0.03, sy: 1 - (hop / 12) * 0.02 });
       frames.push(makeFrame(tr, {
         under(g, w, tt) {
-          glow(g, PIVOT_X + tt.dx, PIVOT_Y - 30, 46, 'rgba(255,143,216,0.22)', 'rgba(255,143,216,0)');
+          glow(g, PIVOT_X + tt.dx, PIVOT_Y - 30, 46, 'rgba(180,112,137,0.22)', 'rgba(180,112,137,0)');
         },
         over(g, w) {
           glow(g, w.x, w.y, 22, 'rgba(255,240,190,0.55)', 'rgba(255,170,90,0)');
           sparkleRing(g, PIVOT_X, PIVOT_Y - 70, p * 2, 0xfee + i, 12, 70, 1.1);
           for (let k = 0; k < 3; k++) {
             const ang = a + k * 2.09;
-            twinkle(g, PIVOT_X + Math.cos(ang) * 52, PIVOT_Y - 78 + Math.sin(ang) * 34, 1.8, k === 0 ? '#ffd76e' : k === 1 ? '#ff8fd8' : '#8fe6ff');
+            twinkle(g, PIVOT_X + Math.cos(ang) * 52, PIVOT_Y - 78 + Math.sin(ang) * 34, 1.8, k === 0 ? '#b7838d' : k === 1 ? '#bb7c92' : '#b7c3d1');
           }
         },
       }));
@@ -372,8 +373,8 @@ MK.Kitty = (function () {
     if (this.auraPulse > 0.01) {
       const r = 90 * this.scale * (0.6 + this.auraPulse * 0.5);
       const gr = ctx.createRadialGradient(this.x, this.y - 70 * this.scale, 0, this.x, this.y - 70 * this.scale, r);
-      gr.addColorStop(0, 'rgba(185,103,255,' + (0.22 * this.auraPulse).toFixed(3) + ')');
-      gr.addColorStop(1, 'rgba(185,103,255,0)');
+      gr.addColorStop(0, 'rgba(152,111,139,' + (0.22 * this.auraPulse).toFixed(3) + ')');
+      gr.addColorStop(1, 'rgba(152,111,139,0)');
       ctx.fillStyle = gr;
       ctx.fillRect(this.x - r, this.y - 70 * this.scale - r, r * 2, r * 2);
     }

@@ -1,11 +1,11 @@
 {
   "version": 2,
-  "character": "Thảo Nguyên",
+  "character": "Ngọc Anh",
   "reference": "portrait.jpg",
   "source": "chibi-sheet.png",
-  "width": 686,
+  "width": 722,
   "height": 222,
-  "frameWidth": 112,
+  "frameWidth": 118,
   "frameHeight": 218,
   "footBaseline": 214,
   "anchors": {
@@ -22,37 +22,37 @@
     "idle0": {
       "x": 2,
       "y": 2,
-      "w": 112,
+      "w": 118,
       "h": 218
     },
     "idle1": {
-      "x": 116,
+      "x": 122,
       "y": 2,
-      "w": 112,
+      "w": 118,
       "h": 218
     },
     "idle2": {
-      "x": 230,
+      "x": 242,
       "y": 2,
-      "w": 112,
+      "w": 118,
       "h": 218
     },
     "walk0": {
-      "x": 344,
+      "x": 362,
       "y": 2,
-      "w": 112,
+      "w": 118,
       "h": 218
     },
     "walk1": {
-      "x": 458,
+      "x": 482,
       "y": 2,
-      "w": 112,
+      "w": 118,
       "h": 218
     },
     "bouquet": {
-      "x": 572,
+      "x": 602,
       "y": 2,
-      "w": 112,
+      "w": 118,
       "h": 218
     }
   }

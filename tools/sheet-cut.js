@@ -1,4 +1,4 @@
-/* Pack the six Thảo Nguyên poses from the generated transparent 3x2 sheet.
+/* Pack the six Ngọc Anh poses from the generated transparent 3x2 sheet.
    All poses share a fixed canvas, centre and foot baseline to avoid jumps. */
 'use strict';
 const fs = require('node:fs');
@@ -32,11 +32,9 @@ function bounds(rect) {
   if (x1 < x0 || y1 < y0) throw new Error('Empty pose in generated sheet');
   return {x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1};
 }
-const rows = rowBands();
+const cells = require('./sprite-regions').regions(src, COLS, 2, A);
 const poses = names.map((name, i) => {
-  const col = i % COLS, row = rows[Math.floor(i / COLS)];
-  const x = Math.round(col * src.width / COLS), right = Math.round((col + 1) * src.width / COLS);
-  const box = bounds({x, y: row.y, w: right - x, h: row.h});
+  const box = bounds(cells[i]);
   return {name, box, width: Math.round(box.w * BODY_H / box.h)};
 });
 // 112 px fits a slim outfit; a full lace skirt may need a wider (shared) frame.
@@ -46,7 +44,7 @@ const width = PAD + names.length * (FRAME_W + PAD), height = FRAME_H + PAD * 2;
 const out = Buffer.alloc(width * height * 4);
 const manifest = {
   version: 2,
-  character: 'Thảo Nguyên',
+  character: 'Ngọc Anh',
   reference: 'portrait.jpg',
   source: 'chibi-sheet.png',
   width, height,

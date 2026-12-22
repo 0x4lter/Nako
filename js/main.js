@@ -10,9 +10,9 @@ window.MK = window.MK || {};
 
   // Portrait crop, in fractions of the source photo. Everything outside
   // is plain studio backdrop; cropping puts the letters where they matter.
-  const PORTRAIT_SIZE = { w: 1366, h: 2049 };
-  // Keep Thảo Nguyên, the rose updo, lace dress and bouquet; trim the empty grey backdrop.
-  const CROP = { x: 0.17, y: 0.16, w: 0.80, h: 0.80 };
+  const PORTRAIT_SIZE = { w: 1737, h: 3088 };
+  // Preserve the new face, straight bangs, long black hair and black outfit.
+  const CROP = { x: 0.04, y: 0.035, w: 0.94, h: 0.82 };
   const AR = (CROP.w * PORTRAIT_SIZE.w) / (CROP.h * PORTRAIT_SIZE.h);
   const ABORT = { aborted: true };
 
@@ -24,7 +24,7 @@ window.MK = window.MK || {};
     portraitImg: null,
     mosaic: null,
     parts: null,
-    name: 'Thảo Nguyên',
+    name: 'Ngọc Anh',
     runId: 0,
     started: false,
     lastT: 0,
@@ -162,9 +162,9 @@ window.MK = window.MK || {};
     g.shadowBlur = 0;
 
     const bars = [
-      { i: 0, c: '#ffd98a', t: Math.max(2, pad * 0.22) },
-      { i: 1, c: '#c99a3f', t: Math.max(2, pad * 0.22) },
-      { i: 2, c: '#ffeec2', t: Math.max(1, pad * 0.14) },
+      { i: 0, c: '#cbbdc7', t: Math.max(2, pad * 0.22) },
+      { i: 1, c: '#776773', t: Math.max(2, pad * 0.22) },
+      { i: 2, c: '#e3d7de', t: Math.max(1, pad * 0.14) },
     ];
     let ox = 0;
     for (const b of bars) {
@@ -176,9 +176,9 @@ window.MK = window.MK || {};
     // corner gems
     const gem = Math.max(5, pad * 0.7);
     [[x, y], [x + w, y], [x, y + h], [x + w, y + h]].forEach((p, i) => {
-      g.fillStyle = '#ffd98a';
+      g.fillStyle = '#cbbdc7';
       g.fillRect(p[0] - gem / 2, p[1] - gem / 2, gem, gem);
-      g.fillStyle = ['#ff8fd8', '#b967ff', '#8fe6ff', '#ffd76e'][i];
+      g.fillStyle = ['#bb7c92', '#9e8caa', '#b7c3d1', '#b7838d'][i];
       g.fillRect(p[0] - gem / 4, p[1] - gem / 4, gem / 2, gem / 2);
     });
     g.restore();
@@ -282,7 +282,7 @@ window.MK = window.MK || {};
     MK.Sky.draw(g, t, state.skyFade, { reducedMotion: state.reduced });
 
     if (state.flash > 0.01) {
-      g.fillStyle = 'rgba(255,240,255,' + U.clamp(state.flash, 0, 0.85) + ')';
+      g.fillStyle = 'rgba(255,240,255,' + (state.reduced ? 0 : U.clamp(state.flash, 0, 0.24)) + ')';
       g.fillRect(-40, -40, state.w + 80, state.h + 80);
     }
     g.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
@@ -364,7 +364,7 @@ window.MK = window.MK || {};
   }
 
   async function speak(id, text, opts) {
-    opts = Object.assign({ name: '✧ USAGI PHÁP SƯ ✧' }, opts || {});
+    opts = Object.assign({ name: '✧ TOMIE ✧' }, opts || {});
     state.kitty.setClip('talk');
     const p = MK.Dialogue.line(text, opts);
     await p;
@@ -410,7 +410,7 @@ window.MK = window.MK || {};
     K.auraPulse = 1;
     K.setClip('float');
     MK.Dialogue.hide();
-    MK.Dialogue.place('left');   // Usagi performs stage right
+    MK.Dialogue.place('left');   // Tomie performs stage right
 
     await tween(id, 2600, p => {
       const e = U.ease.inOutCubic(p);
@@ -431,7 +431,7 @@ window.MK = window.MK || {};
 
     // --- greeting -------------------------------------------------
     await speak(id,
-      'Chào mừng công chúa Thảo Nguyên đã tới lâu đài phép thuật! '
+      'Chào mừng công chúa Ngọc Anh đã tới lâu đài bóng đêm! '
       + 'Nhân dịp Noel sắp tới, thần thiếp muốn biểu diễn cho người một màn ảo thuật nhỏ. '
       + 'Mong người dành cho thần thiếp vài phút nhé.',
       { hold: 1100 });
@@ -452,7 +452,7 @@ window.MK = window.MK || {};
     state.frameWanted = true;
     state.frameGlow = 1;
     MK.FX.ring(L.portrait.x + L.portrait.w / 2, L.portrait.y + L.portrait.h / 2,
-      { r1: L.portrait.w * 1.4, life: 0.9, hue: 300, w: 8 });
+      { r1: L.portrait.w * 1.4, life: 0.9, hue: 345, w: 8 });
     MK.FX.burst(L.portrait.x + L.portrait.w / 2, L.portrait.y + L.portrait.h / 2,
       { count: 40, speed: 320, life: 1.2, size: 3.4, grav: -10 });
     K.setClip('idle');
@@ -470,8 +470,8 @@ window.MK = window.MK || {};
     MK.Audio.boom();
     state.flash = 0.85;
     MK.FX.shake(16);
-    MK.FX.beam(wand.x, wand.y, pc.x, pc.y, { life: 0.5, hue: 285, w: 6 });
-    MK.FX.ring(pc.x, pc.y, { r1: L.portrait.w * 1.6, life: 0.8, hue: 320, w: 10 });
+    MK.FX.beam(wand.x, wand.y, pc.x, pc.y, { life: 0.5, hue: 345, w: 6 });
+    MK.FX.ring(pc.x, pc.y, { r1: L.portrait.w * 1.6, life: 0.8, hue: 345, w: 10 });
 
     state.portrait.mode = 'fading';
     state.parts.appear();
@@ -488,8 +488,8 @@ window.MK = window.MK || {};
     // --- oops -----------------------------------------------------
     K.setClip('oops');
     await MK.Dialogue.line(
-      'Ây da da, thần thiếp dùng sai phép thuật rồi… Mong công chúa thứ lỗi!',
-      { name: '✧ USAGI PHÁP SƯ ✧', hold: 1100 }
+      'Phép thuật hơi nghịch ngợm rồi… Xin công chúa chờ thần thiếp một chút.',
+      { name: '✧ TOMIE ✧', hold: 1100 }
     );
     guard(id);
     await step(id, 200);
@@ -507,7 +507,7 @@ window.MK = window.MK || {};
     const w2 = K.wandWorld();
     state.flash = 0.6;
     MK.FX.shake(12);
-    MK.FX.ring(w2.x, w2.y, { r1: 320, life: 0.7, hue: 275, w: 8 });
+    MK.FX.ring(w2.x, w2.y, { r1: 320, life: 0.7, hue: 345, w: 8 });
     state.parts.toVortex(w2.x, w2.y);
     K.setClip('idle');
 
@@ -530,7 +530,7 @@ window.MK = window.MK || {};
     MK.Audio.sparkle(8);
     state.flash = 0.5;
     MK.FX.shake(9);
-    MK.FX.ring(state.parts.vortexX, state.parts.vortexY, { r1: 420, life: 0.9, hue: 300, w: 9 });
+    MK.FX.ring(state.parts.vortexX, state.parts.vortexY, { r1: 420, life: 0.9, hue: 345, w: 9 });
     state.parts.assemble({ swirlAround: { x: state.parts.vortexX, y: state.parts.vortexY } });
     state.frameGlow = 1;
 
@@ -547,7 +547,7 @@ window.MK = window.MK || {};
     MK.Audio.fanfare();
     state.flash = 0.45;
     MK.FX.ring(L.portrait.x + L.portrait.w / 2, L.portrait.y + L.portrait.h / 2,
-      { r1: L.portrait.w * 1.8, life: 1.0, hue: 320, w: 10 });
+      { r1: L.portrait.w * 1.8, life: 1.0, hue: 345, w: 10 });
     MK.FX.burst(L.portrait.x + L.portrait.w / 2, L.portrait.y + L.portrait.h / 2,
       { count: 70, speed: 420, life: 1.6, size: 3.6, grav: 20 });
 
@@ -611,7 +611,7 @@ window.MK = window.MK || {};
     MK.Audio.sparkle(6);
     state.flash = 0.75;
     MK.FX.shake(14);
-    MK.FX.ring(w3.x, w3.y, { r1: 360, life: 0.8, hue: 285, w: 9 });
+    MK.FX.ring(w3.x, w3.y, { r1: 360, life: 0.8, hue: 345, w: 9 });
 
     const box = buildChibiMosaic();
     const spare = state.parts.switchTo(state.chibiMosaic, { x: box.x, y: box.y });
@@ -621,7 +621,7 @@ window.MK = window.MK || {};
 
     /* --- every letter lets go and rains down --- */
     MK.FX.beam(w3.x, w3.y, L.portrait.x + L.portrait.w / 2, L.portrait.y + L.portrait.h * 0.4,
-      { life: 0.5, hue: 300, w: 6 });
+      { life: 0.5, hue: 345, w: 6 });
     state.parts.fall(state.chibiHome.y - 26);
     K.setClip('idle');
     await tween(id, 2500, p => {
@@ -635,7 +635,7 @@ window.MK = window.MK || {};
 
     /* --- and rises again as someone else --- */
     MK.Audio.chime();
-    MK.FX.ring(state.chibiHome.x, state.chibiHome.y, { r1: box.w * 1.5, life: 0.9, hue: 320, w: 8, squash: 0.35 });
+    MK.FX.ring(state.chibiHome.x, state.chibiHome.y, { r1: box.w * 1.5, life: 0.9, hue: 345, w: 8, squash: 0.35 });
     state.parts.assemble({ stagger: 'up', lift: 110, dur: 1.0, spread: 0.95, seed: 0x0CB1 });
     await tween(id, (state.parts.assembleSpan || 1.8) * 1000, () => {
       if (Math.random() < 0.3) {
@@ -794,7 +794,7 @@ window.MK = window.MK || {};
     if (!f || !state.layout) return;
     const r = state.layout.portrait;
     if (state.layout.wide) {
-      // parked between the picture and Usagi, high enough to clear
+      // parked between the picture and Tomie, high enough to clear
       // her hat and narrow enough to stay off the control column
       const left = r.x + r.w + 34;
       const width = U.clamp(state.w - left - 210, 220, 430);
@@ -1119,7 +1119,7 @@ window.MK = window.MK || {};
       hiResCanvasAsync(p => { btn.textContent = '💾 ' + Math.round(p * 100) + '%'; })
         .then(c => {
           const a = document.createElement('a');
-          a.download = 'thao-nguyen-' + hiResMosaic().count + '-chu.png';
+          a.download = 'ngoc-anh-' + hiResMosaic().count + '-chu.png';
           a.href = c.toDataURL('image/png');
           a.click();
           btn.textContent = was;
@@ -1222,6 +1222,7 @@ window.MK = window.MK || {};
     // load assets while the console is still booting
     const ready = (async () => {
       const info = await MK.Kitty.build(MK.ASSETS.kitty);
+      await MK.Santa.build();
       const chibiInfo = await MK.Chibi.build();
       state.chibi = new MK.Chibi.Actor();
       state.chibi.alpha = 0;
@@ -1235,7 +1236,7 @@ window.MK = window.MK || {};
       try {
         console.log('%c✧ ' + (info.frames + chibiInfo.frames) + ' frame animation ('
           + (info.clips + chibiInfo.clips) + ' chuỗi) · ' + state.mosaic.count + ' hạt chữ sẵn sàng',
-          'font:12px monospace;color:#8fe6ff');
+          'font:12px monospace;color:#b7c3d1');
       } catch (e) { /* ignore */ }
       return info;
     })();

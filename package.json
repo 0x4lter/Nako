@@ -1,8 +1,8 @@
 {
-  "name": "thao-nguyen-magic",
+  "name": "ngoc-anh-magic",
   "version": "1.0.0",
   "private": true,
-  "description": "A stage-one portrait magic show for Thảo Nguyên, guided by Usagi",
+  "description": "A stage-one portrait magic show for Ngọc Anh, guided by Tomie",
   "engines": {
     "node": ">=18"
   },
@@ -12,6 +12,6 @@
     "test:browser": "node tools/test-stage1-browser.js",
     "test:motion": "node tools/test-motion-browser.js",
     "test:shots": "node tools/shot.js",
-    "build:assets": "node tools/sheet-cut.js && node tools/pack-walk.js && node tools/embed.js"
+    "build:assets": "node tools/sheet-cut.js && node tools/pack-walk.js && node tools/pack-tomie.js && node tools/pack-santa.js && node tools/embed.js"
   }
 }

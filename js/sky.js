@@ -31,10 +31,10 @@ MK.Sky = (function () {
     const g = U.ctxOf(base, false);
 
     const sky = g.createLinearGradient(0, 0, 0, H);
-    sky.addColorStop(0, '#06030f');
-    sky.addColorStop(0.45, '#150a2e');
-    sky.addColorStop(0.78, '#2d1450');
-    sky.addColorStop(1, '#4a1f63');
+    sky.addColorStop(0, '#07070d');
+    sky.addColorStop(0.45, '#14111d');
+    sky.addColorStop(0.78, '#271723');
+    sky.addColorStop(1, '#3b1e2b');
     g.fillStyle = sky;
     g.fillRect(0, 0, W, H);
 
@@ -45,26 +45,26 @@ MK.Sky = (function () {
     halo.addColorStop(1, 'rgba(255,243,207,0)');
     g.fillStyle = halo;
     g.fillRect(mx - mr * 4, my - mr * 4, mr * 8, mr * 8);
-    g.fillStyle = '#fff3cf';
+    g.fillStyle = '#d7cbd2';
     g.beginPath(); g.arc(mx, my, mr, 0, U.TAU); g.fill();
-    g.fillStyle = '#efe0bb';
+    g.fillStyle = '#b2a6b1';
     g.beginPath(); g.arc(mx - mr * 0.3, my + mr * 0.2, mr * 0.22, 0, U.TAU); g.fill();
     g.beginPath(); g.arc(mx + mr * 0.35, my - mr * 0.3, mr * 0.14, 0, U.TAU); g.fill();
 
     /* --- castle roofline along the bottom --- */
     const ground = Math.round(H * 0.84);
     const below = g.createLinearGradient(0, ground, 0, H);
-    below.addColorStop(0, '#160a26');
+    below.addColorStop(0, '#111019');
     below.addColorStop(1, '#070311');
     g.fillStyle = below;
     g.fillRect(0, ground, W, H - ground);
 
     function tower(cx, wdt, top) {
-      px(g, cx - wdt / 2, top, wdt, ground - top, '#160a26');
+      px(g, cx - wdt / 2, top, wdt, ground - top, '#111019');
       // battlements
-      for (let x = cx - wdt / 2; x < cx + wdt / 2; x += 6) px(g, x, top - 3, 3, 3, '#160a26');
+      for (let x = cx - wdt / 2; x < cx + wdt / 2; x += 6) px(g, x, top - 3, 3, 3, '#111019');
       // spire
-      g.fillStyle = '#1d0e31';
+      g.fillStyle = '#191520';
       g.beginPath();
       g.moveTo(cx - wdt / 2 - 2, top - 3);
       g.lineTo(cx, top - 3 - wdt * 0.9);
@@ -75,28 +75,28 @@ MK.Sky = (function () {
       for (let i = 0; i < 3; i++) {
         const wy = top + 8 + i * 11;
         if (wy > ground - 6) break;
-        if (rnd() < 0.65) px(g, cx - 2, wy, 4, 5, '#ffd76e');
+        if (rnd() < 0.65) px(g, cx - 2, wy, 4, 5, '#b7838d');
       }
     }
-    px(g, 0, ground - 14, W, 14, '#160a26');
+    px(g, 0, ground - 14, W, 14, '#111019');
     tower(W * 0.13, 20, ground - 42);
     tower(W * 0.30, 14, ground - 30);
     tower(W * 0.50, 24, ground - 56);
     tower(W * 0.71, 15, ground - 34);
     tower(W * 0.89, 19, ground - 46);
-    for (let x = 0; x < W; x += 8) px(g, x, ground - 17, 4, 3, '#160a26');
+    for (let x = 0; x < W; x += 8) px(g, x, ground - 17, 4, 3, '#111019');
 
     // a nearer rampart across the very bottom, to give the shot depth
     const near = Math.round(H * 0.945);
-    px(g, 0, near, W, H - near, '#090414');
-    for (let x = 0; x < W; x += 10) px(g, x, near - 4, 6, 4, '#090414');
+    px(g, 0, near, W, H - near, '#08080d');
+    for (let x = 0; x < W; x += 10) px(g, x, near - 4, 6, 4, '#08080d');
     for (let i = 0; i < 5; i++) {          // torches along the wall
       const tx = Math.round(W * (0.10 + i * 0.2));
       px(g, tx, near - 8, 2, 5, '#3a2414');
       px(g, tx - 1, near - 11, 4, 4, '#ffb347');
       px(g, tx, near - 12, 2, 3, '#fff0b0');
     }
-    MK.Noel.bakeRoof(g,W,H);
+    MK.Gothic.bakeRoof(g,W,H);
     snow = MK.Noel.createSnow(W,H,65,0x2512);
 
     stars = [];
@@ -219,7 +219,7 @@ MK.Sky = (function () {
       }
       g.globalAlpha = 1;
     }
-    MK.Santa.draw(g, elapsed, W, H, santa.reducedMotion);
+    // High-resolution Santa is composited after upscaling the pixel scenery.
   }
 
   const api = {
@@ -357,7 +357,7 @@ MK.Sky = (function () {
 
     get sceneInfo() {
       const p = santaPose();
-      return {theme:'noel',snowflakes:snow.length,clock:lastClock,
+      return {theme:'dark-gothic',snowflakes:snow.length,bats:20,ravens:6,clock:lastClock,
         santa: p ? {active: !p.complete, visible: p.visible, progress: p.progress,
           revealed: U.clamp((p.revealX - endBounds.left) / endBounds.width, 0, 1),
           complete:p.complete, soundCued:santa.soundCued, tailX:p.revealX / W,
@@ -377,6 +377,7 @@ MK.Sky = (function () {
       g.globalAlpha = 1;
 
       MK.Noel.drawSnow(g,t,snow,W,H,opts.reducedMotion);
+      MK.Gothic.flock(g,t,W,H,opts.reducedMotion);
 
       for (const s of shells) {
         px(g, s.x, s.y, 2, 3, '#fff2c0');
@@ -403,6 +404,7 @@ MK.Sky = (function () {
       ctx.globalAlpha = alpha;
       ctx.imageSmoothingEnabled = false;
       ctx.drawImage(live, 0, 0, W, H, 0, 0, W * S, H * S);
+      if(santa){ctx.scale(S,S);MK.Santa.draw(ctx,lastClock-santa.start,W,H,santa.reducedMotion);}
       ctx.restore();
     },
   };

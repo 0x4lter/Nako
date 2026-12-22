@@ -4,7 +4,7 @@ const {spawn}=require('node:child_process');
 const fs=require('node:fs/promises'),path=require('node:path'),assert=require('node:assert/strict');
 const os=require('node:os');
 const {createServer}=require('./serve');
-const ROOT=path.resolve(__dirname,'..'),TEST=path.join(os.tmpdir(),'thaonguyenn-browser-tests'),SHOTS=path.join(ROOT,'.shots');
+const ROOT=path.resolve(__dirname,'..'),TEST=path.join(os.tmpdir(),'Nako-browser-tests'),SHOTS=path.join(ROOT,'.shots');
 const EDGE=process.env.EDGE_PATH||'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 (async()=>{
@@ -16,7 +16,7 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
     browser=spawn(EDGE,['--headless=new','--no-first-run','--no-default-browser-check','--autoplay-policy=no-user-gesture-required',
       '--remote-debugging-port=0','--user-data-dir='+profile,'--window-size=1440,900','about:blank'],{stdio:'ignore',windowsHide:true});
     let port;
-    for(let i=0;i<100;i++){try{port=Number((await fs.readFile(path.join(profile,'DevToolsActivePort'),'utf8')).split('\n')[0]);if(port)break;}catch{}await sleep(100);}
+    for(let i=0;i<450;i++){try{port=Number((await fs.readFile(path.join(profile,'DevToolsActivePort'),'utf8')).split('\n')[0]);if(port)break;}catch{}await sleep(100);}
     assert.ok(port,'Edge starts');
     const pages=await(await fetch(`http://127.0.0.1:${port}/json/list`)).json();
     ws=new WebSocket(pages.find(p=>p.type==='page').webSocketDebuggerUrl);await new Promise(resolve=>ws.addEventListener('open',resolve,{once:true}));
@@ -28,7 +28,10 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
     const png=async(name,code)=>{const uri=await js(code);await fs.writeFile(path.join(SHOTS,name+'.png'),Buffer.from(uri.split(',')[1],'base64'));};
     await send('Page.enable');await send('Runtime.enable');
     await send('Emulation.setDeviceMetricsOverride',{width:1440,height:900,deviceScaleFactor:1,mobile:false});
-    await send('Page.navigate',{url:base+'/'});await wait(`!!window.MK?.Chibi?.sprite`);
+    await send('Page.navigate',{url:base+'/'});await wait(`!!window.MK?.Chibi?.sprite && MK.Santa.artReady`);
+    assert.equal(await js(`MK.GUIDE.name`),'Tomie');
+    assert.equal(await js(`MK.Room.sceneInfo.theme`),'dark-gothic');
+    assert.deepEqual(await js(`({bats:MK.Sky.sceneInfo.bats,ravens:MK.Sky.sceneInfo.ravens})`),{bats:20,ravens:6});
     await js(`MK.Audio.unlock()`);await wait(`MK.Audio.santaInfo.loaded`);
     const restDiff=await js(`(async()=>{const m=MK.CHIBI_WALK_FRAMES,w=m.frameWidth,h=m.frameHeight,c=document.createElement('canvas'),d=document.createElement('canvas');c.width=d.width=w;c.height=d.height=h;const a=new MK.Chibi.Actor();a.scale=1;a.alpha=1;a.x=w/2;a.y=h;a.setClip('walk');a.draw(c.getContext('2d'));const im=await MK.U.loadImage(MK.ASSETS.chibiWalk),f=m.frames.rest;d.getContext('2d').drawImage(im,f.x,f.y,w,h,0,0,w,h);const x=c.getContext('2d').getImageData(0,0,w,h).data,y=d.getContext('2d').getImageData(0,0,w,h).data;let diff=0;for(let i=0;i<x.length;i++)if(x[i]!==y[i])diff++;return diff;})()`);
     assert.equal(restDiff,0,'movement starts/stops on the matching planted-feet pose, not an overlaid or floating leg');
@@ -57,7 +60,7 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
           const time=(now-start)/1000,t=Math.max(0,time-.6),duration=MK.WalkMotion.duration(375/1.3),p=Math.min(1,t/duration),e=MK.WalkMotion.travel(p),x=280+375*e;
           g.fillStyle='#130c24';g.fillRect(0,0,c.width,c.height);g.imageSmoothingEnabled=false;
           g.fillStyle='#d0b187';g.font='22px monospace';g.fillText('Original e37a39e: five whole-sprite beats',32,40);
-          g.fillText('Thao Nguyen: 8 complete poses, NO cut-up legs',32,435);
+          g.fillText('Ngoc Anh: 8 complete poses, NO cut-up legs',32,435);
           g.fillStyle='#4a3b55';g.fillRect(25,367,910,1);g.fillRect(25,757,910,1);
           const oldP=Math.min(1,t/3),oldX=280+375*MK.U.ease.inOutCubic(oldP),i=oldP>0&&oldP<1?Math.floor(t*9)%5:0,f=frames['idle'+i],bob=[0,-2,-3,-2,-1][i];
           g.drawImage(old,f.x,f.y,f.w,f.h,Math.round(oldX-f.w*1.3/2),Math.round(365-f.h*1.3+bob*1.3),f.w*1.3,f.h*1.3);

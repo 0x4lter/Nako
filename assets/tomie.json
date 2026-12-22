@@ -1,0 +1,15 @@
+{
+  "character": "Tomie Kawakami",
+  "source": "tomie-src.png",
+  "size": 128,
+  "focus": {
+    "x": 0.3327752976190476,
+    "y": 0.26655505952380953
+  },
+  "sourceBounds": {
+    "left": 109,
+    "right": 815,
+    "top": 6,
+    "bottom": 1526
+  }
+}

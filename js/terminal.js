@@ -1,15 +1,15 @@
 /* ============================================================
    terminal.js - STAGE 0
    A themed "magic console" that asks the visitor for their name.
-   The gate only opens for Thao Nguyen.
+   The gate only opens for Ngoc Anh.
    ============================================================ */
 window.MK = window.MK || {};
 
 MK.Terminal = (function () {
   'use strict';
   const U = MK.U;
-  const TARGET = 'thaonguyen';          // normalised, spaces stripped
-  const CANON = 'Thảo Nguyên';
+  const TARGET = 'ngocanh';          // normalised, spaces stripped
+  const CANON = 'Ngọc Anh';
 
   // 36 columns wide - matches the title line exactly, so the rules
   // line up no matter which monospace face the system picks
@@ -17,14 +17,14 @@ MK.Terminal = (function () {
 
   const BOOT = [
     { t: RULE, c: 'frame ctr', speed: 0 },
-    { t: 'LÂU ĐÀI PHÉP THUẬT · MAGIC CASTLE OS', c: 'title ctr', speed: 14 },
-    { t: 'bản NOEL · lõi: USAGI', c: 'frame ctr', speed: 8 },
+    { t: 'LÂU ĐÀI BÓNG ĐÊM · NAKO', c: 'title ctr', speed: 14 },
+    { t: 'DARK GOTHIC · TOMIE', c: 'frame ctr', speed: 8 },
     { t: RULE, c: 'frame ctr', speed: 0 },
     { t: '', speed: 0, pause: 140 },
-    { t: '> thắp 128 ngọn nến ..............  [ OK ]', c: 'ok', speed: 10 },
+    { t: '> thắp những ngọn nến ............  [ OK ]', c: 'ok', speed: 10 },
     { t: '> nạp bảng màu 16.777.216 sắc ....  [ OK ]', c: 'ok', speed: 10 },
-    { t: '> đánh thức pháp sư Usagi .........  [ OK ]', c: 'ok', speed: 10 },
-    { t: '> thắp đèn đón mùa Noel ............  [ OK ]', c: 'ok', speed: 10 },
+    { t: '> gọi Tomie từ bóng tối ..........  [ OK ]', c: 'ok', speed: 10 },
+    { t: '> thắp nến trong lâu đài ............  [ OK ]', c: 'ok', speed: 10 },
     { t: '', speed: 0, pause: 220 },
     { t: '⚠  CỔNG LÂU ĐÀI ĐANG KHÓA.', c: 'warn', speed: 22 },
     { t: '   Chỉ một cái tên duy nhất mở được cánh cổng.', c: 'dim', speed: 13 },
@@ -36,16 +36,16 @@ MK.Terminal = (function () {
     '✖ SỔ GHI DANH không có cái tên ấy.',
     '✖ Cánh cổng rên lên một tiếng... rồi im lặng như cũ.',
     '✖ 128 ngọn nến đồng loạt lắc đầu.',
-    '✖ Usagi nghiêng tai, khẽ lắc đầu: “chưa đúng đâu...”',
+    '✖ Tomie khẽ nghiêng đầu: “chưa đúng đâu...”',
     '✖ Phép thuật không phản ứng với danh tính này.',
   ];
 
   const HINTS = [
     null,
     null,
-    '♥ gợi ý: hai chữ... chữ đầu là “Thảo”.',
-    '♥ gợi ý: “Thảo” + một chữ bắt đầu bằng “N”.',
-    '♥ gợi ý: công chúa Thảo Nguyên đó... người nhập tên nhé!',
+    '♥ gợi ý: hai chữ... chữ đầu là “Ngọc”.',
+    '♥ gợi ý: “Ngọc” + một chữ bắt đầu bằng “A”.',
+    '♥ gợi ý: công chúa Ngọc Anh đó... người nhập tên nhé!',
   ];
 
   let root, screen, inputEl, caretEl, echoEl;
@@ -179,7 +179,7 @@ MK.Terminal = (function () {
     const avatarWrap = el('div', 'tavatar');
     const avatar = document.createElement('img');
     avatar.src = MK.ASSETS.kitty;
-    avatar.alt = 'Usagi pháp sư';
+    avatar.alt = 'Tomie';
     avatar.draggable = false;
     avatarWrap.appendChild(avatar);
 
@@ -200,7 +200,7 @@ MK.Terminal = (function () {
     inputRow.appendChild(inputEl);
 
     crt.appendChild(bar);
-    crt.appendChild(el('div', 'noel-banner', '✧ MỘT CHÚT PHÉP MÀU MÙA NOEL ✧'));
+    crt.appendChild(el('div', 'noel-banner', '✧ NAKO · LÂU ĐÀI BÓNG ĐÊM ✧'));
     crt.appendChild(avatarWrap);
     crt.appendChild(screen);
     crt.appendChild(inputRow);

@@ -6,13 +6,15 @@ const ROOT=path.resolve(__dirname,'..');
 const source='chibi-walk-sheet-v3.png',src=decode(fs.readFileSync(path.join(ROOT,'assets',source)));
 const restSource='chibi-walk-rest-v3.png',rest=decode(fs.readFileSync(path.join(ROOT,'assets',restSource)));
 const COLS=4,ROWS=2,A=110,HEIGHT=210,FW=144,FH=218,BASE=214,PAD=2;
+const cells=require('./sprite-regions').regions(src,COLS,ROWS,A);
 const width=PAD+9*(FW+PAD),height=FH+2*PAD,out=Buffer.alloc(width*height*4);
-const manifest={version:1,character:'Thảo Nguyên',source,restSource,reference:'portrait.jpg',
+const manifest={version:1,character:'Ngọc Anh',source,restSource,reference:'portrait.jpg',
   type:'whole-sprite-walk-cycle',width,height,frameWidth:FW,frameHeight:FH,footBaseline:BASE,
   frameOrder:Array.from({length:8},(_,i)=>'walk'+i),frames:{},alignment:[]};
 for(let i=0;i<9;i++) {
   const image=i<8?src:rest,name=i<8?'walk'+i:'rest';
-  const col=i%COLS,row=Math.floor(i/COLS),x0=i<8?Math.round(col*image.width/COLS):0,x1=i<8?Math.round((col+1)*image.width/COLS):image.width,y0=i<8?Math.round(row*image.height/ROWS):0,y1=i<8?Math.round((row+1)*image.height/ROWS):image.height;
+  const cell=i<8?cells[i]:{x:0,y:0,w:image.width,h:image.height};
+  const x0=cell.x,x1=cell.x+cell.w,y0=cell.y,y1=cell.y+cell.h;
   let left=x1,right=-1,top=y1,bottom=-1;
   for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++)if(image.data[(y*image.width+x)*4+3]>A){left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);}
   if(right<left)throw new Error('Empty walk cell '+i);
